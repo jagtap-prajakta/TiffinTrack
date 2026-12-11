@@ -1,15 +1,19 @@
 
+import { useNavigate } from 'react-router-dom'
+
 // Navigation bar of TiffinTrack
 function Navbar() {
 
-  // Temporary login button function
+  const navigate = useNavigate()
+
+  // Navigate to Login page
   function handleLogin() {
-    alert("Login page will be available soon!")
+    navigate('/login')
   }
 
-  // Temporary registration button function
+  // Navigate to Registration page
   function handleRegister() {
-    alert("Registration page will be available soon!")
+    navigate('/register')
   }
 
   return (
