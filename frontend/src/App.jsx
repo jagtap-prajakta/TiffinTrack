@@ -1,5 +1,6 @@
 
 import './App.css'
+import mealImage from './assets/tiffin-meal.jpg'
 
 // Homepage of TiffinTrack
 function App() {
@@ -110,8 +111,8 @@ function App() {
             {/* Hero Image */}
             <div className="col-lg-6 hero-image">
               <img
-                src="https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=1000&q=85"
-                // src="/frontend/src/assets/hero_section_image.jpg"
+                // src="https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=1000&q=85"
+                src={mealImage}
                 alt="Fresh and healthy meal served in a bowl"
               />
               <div className="image-caption">
