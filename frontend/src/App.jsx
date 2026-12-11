@@ -111,6 +111,7 @@ function App() {
             <div className="col-lg-6 hero-image">
               <img
                 src="https://images.unsplash.com/photo-1547592180-85f173990554?auto=format&fit=crop&w=1000&q=85"
+                // src="/frontend/src/assets/hero_section_image.jpg"
                 alt="Fresh and healthy meal served in a bowl"
               />
               <div className="image-caption">
