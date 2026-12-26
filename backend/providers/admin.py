@@ -9,7 +9,6 @@ class ProviderAdmin(admin.ModelAdmin):
     list_display = (
         'business_name',
         'user',
-        'phone',
         'area',
         'approval_status',
         'created_at'
@@ -20,7 +19,7 @@ class ProviderAdmin(admin.ModelAdmin):
     search_fields = (
         'business_name',
         'user__email',
-        'phone'
+        
     )
 
     ordering = ('-created_at',)
