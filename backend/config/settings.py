@@ -50,6 +50,7 @@ INSTALLED_APPS = [
 
     # our apps 
     'accounts',
+    'providers',
 ]
 
 MIDDLEWARE = [
