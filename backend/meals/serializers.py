@@ -13,12 +13,15 @@ class MealPlanSerializer(serializers.ModelSerializer):
             'description',
             'duration_type',
             'price',
+            'breakfast_price',
+            'lunch_price',
+            'dinner_price',
             'includes_breakfast',
             'includes_lunch',
             'includes_dinner',
             'is_active',
             'created_at',
-            'updated_at'
+            'updated_at'  
         ]
 
         read_only_fields = [
@@ -48,6 +51,29 @@ class MealPlanSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError(
                 'Select at least one meal type.'
             )
+
+        prices = {
+            'breakfast_price': breakfast,
+            'lunch_price': lunch,
+            'dinner_price': dinner
+        }
+
+        for price_field, included in prices.items():
+
+            price = data.get(
+                price_field,
+                getattr(self.instance, price_field, 0)
+            )
+
+            if price is None or price < 0:
+                raise serializers.ValidationError({
+                    price_field: 'Price cannot be negative or empty.'
+                })
+
+            if included and price <= 0:
+                raise serializers.ValidationError({
+                    price_field: 'Enter a price greater than zero for included meals.'
+                })
 
         return data
 

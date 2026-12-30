@@ -56,10 +56,16 @@ def generate_meals_for_date(enrollment, date):
         if available:
 
             if meal is None:
+                meal_price = getattr(
+                    enrollment.meal_plan,
+                    f'{meal_type.lower()}_price'
+                )
+
                 EnrollmentMeal.objects.create(
                     enrollment=enrollment,
                     date=date,
                     meal_type=meal_type,
+                    price=meal_price,
                     status='Scheduled'
                 )
 

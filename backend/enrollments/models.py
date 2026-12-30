@@ -74,6 +74,12 @@ class EnrollmentMeal(models.Model):
         choices=MEAL_CHOICES
     )
 
+    price = models.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        default=0
+    )
+
     status = models.CharField(
         max_length=20,
         choices=STATUS_CHOICES,

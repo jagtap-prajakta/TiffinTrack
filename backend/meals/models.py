@@ -33,6 +33,24 @@ class MealPlan(models.Model):
         decimal_places=2
     )
 
+    breakfast_price = models.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        default=0
+    )
+
+    lunch_price = models.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        default=0
+    )
+
+    dinner_price = models.DecimalField(
+        max_digits=8,
+        decimal_places=2,
+        default=0
+    )
+
     includes_breakfast = models.BooleanField(default=False)
     includes_lunch = models.BooleanField(default=False)
     includes_dinner = models.BooleanField(default=False)
