@@ -23,4 +23,6 @@ urlpatterns = [
     path('', include('accounts.urls')),
 
     path('', include('providers.urls')),
+    
+    path('', include('meals.urls')),
 ]
