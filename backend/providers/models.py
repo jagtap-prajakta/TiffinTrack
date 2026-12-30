@@ -19,7 +19,6 @@ class Provider(models.Model):
 
     business_name = models.CharField(max_length=150)
 
-    phone = models.CharField(max_length=15)
 
     address = models.TextField()
 
