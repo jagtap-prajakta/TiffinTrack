@@ -5,10 +5,13 @@ from rest_framework.permissions import IsAuthenticated
 from .models import Provider
 from .serializers import (
     ProviderSerializer,
-    ProviderApprovalSerializer
+    ProviderApprovalSerializer,
+    ProviderProfileSerializer
+    
 )
 from .permissions import IsAdminUserRole
-
+# from .serializers import ProviderProfileSerializer
+from .permissions import IsProviderUser
 
 # Admin can view all provider applications
 class ProviderListView(generics.ListAPIView):
@@ -59,3 +62,12 @@ class ProviderApprovalView(generics.UpdateAPIView):
             ProviderSerializer(provider).data,
             status=status.HTTP_200_OK
         )
+
+# Provider can view and update their own business profile
+class ProviderProfileView(generics.RetrieveUpdateAPIView):
+
+    serializer_class = ProviderProfileSerializer
+    permission_classes = [IsAuthenticated, IsProviderUser]
+
+    def get_object(self):
+        return self.request.user.provider_profile
