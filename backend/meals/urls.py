@@ -4,6 +4,7 @@ from django.urls import path
 from .views import (
     MealPlanListCreateView,
     MealPlanDetailView,
+    StudentMealPlanListView,
     DailyMenuListCreateView,
     DailyMenuDetailView,
     ProviderHolidayListCreateView,
@@ -50,5 +51,12 @@ urlpatterns = [
         'provider/holidays/<int:pk>/',
         ProviderHolidayDetailView.as_view(),
         name='holiday_detail'
+    ),
+
+    # Student meal plans
+    path(
+        'student/meal-plans/',
+            StudentMealPlanListView.as_view(),
+    name='student_meal_plan_list'
     ),
 ]

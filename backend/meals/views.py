@@ -1,10 +1,12 @@
 
 from rest_framework import generics
 from rest_framework.permissions import IsAuthenticated
+from rest_framework.exceptions import PermissionDenied
 
 from .models import MealPlan, DailyMenu, ProviderHoliday
 from .serializers import (
     MealPlanSerializer,
+    StudentMealPlanSerializer,
     DailyMenuSerializer,
     ProviderHolidaySerializer
 )
@@ -39,6 +41,25 @@ class MealPlanDetailView(generics.RetrieveUpdateAPIView):
         return MealPlan.objects.filter(
             provider=self.request.user.provider_profile
         )
+
+
+# Student meal plan browsing
+class StudentMealPlanListView(generics.ListAPIView):
+
+    serializer_class = StudentMealPlanSerializer
+    permission_classes = [IsAuthenticated]
+
+    def get_queryset(self):
+
+        if self.request.user.role != 'Student':
+            raise PermissionDenied(
+                'Only students can browse meal plans.'
+            )
+
+        return MealPlan.objects.filter(
+            provider__approval_status='Approved',
+            is_active=True
+        ).select_related('provider')
 
 
 # Provider daily menus

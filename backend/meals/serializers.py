@@ -77,6 +77,35 @@ class MealPlanSerializer(serializers.ModelSerializer):
 
         return data
 
+class StudentMealPlanSerializer(serializers.ModelSerializer):
+
+    provider_name = serializers.CharField(
+        source='provider.business_name',
+        read_only=True
+    )
+
+    provider_area = serializers.CharField(
+        source='provider.area',
+        read_only=True
+    )
+
+    class Meta:
+        model = MealPlan
+        fields = [
+            'id',
+            'provider_name',
+            'provider_area',
+            'name',
+            'description',
+            'duration_type',
+            'price',
+            'breakfast_price',
+            'lunch_price',
+            'dinner_price',
+            'includes_breakfast',
+            'includes_lunch',
+            'includes_dinner',
+        ]
 
 class DailyMenuSerializer(serializers.ModelSerializer):
 
@@ -141,6 +170,7 @@ class DailyMenuSerializer(serializers.ModelSerializer):
                 })
 
         return data
+
 
 
 class ProviderHolidaySerializer(serializers.ModelSerializer):
