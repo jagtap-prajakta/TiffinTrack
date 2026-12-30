@@ -53,6 +53,7 @@ INSTALLED_APPS = [
     'providers',
     'meals',
     'enrollments',
+    'billing',
 ]
 
 MIDDLEWARE = [

@@ -27,4 +27,6 @@ urlpatterns = [
     path('', include('meals.urls')),
 
     path('', include('enrollments.urls')),
+
+    path('', include('billing.urls')),
 ]
