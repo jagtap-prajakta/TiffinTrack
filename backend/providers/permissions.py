@@ -8,8 +8,9 @@ class IsAdminUserRole(BasePermission):
         return (
             request.user.is_authenticated
             and request.user.role == 'Admin'
+            and request.user.is_staff
+            and request.user.is_superuser
         )
-
 
 class IsApprovedProvider(BasePermission):
 
