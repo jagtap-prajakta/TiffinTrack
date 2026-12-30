@@ -101,3 +101,63 @@ class EnrollmentMeal(models.Model):
             f"{self.enrollment.student.email} - "
             f"{self.meal_type} - {self.date}"
         )
+
+
+class MealCancellationRequest(models.Model):
+
+    REQUEST_TYPE_CHOICES = [
+        ('Normal', 'Normal'),
+        ('Emergency', 'Emergency'),
+    ]
+
+    STATUS_CHOICES = [
+        ('Pending', 'Pending'),
+        ('Approved', 'Approved'),
+        ('Rejected', 'Rejected'),
+    ]
+
+    meal = models.ForeignKey(
+        EnrollmentMeal,
+        on_delete=models.CASCADE,
+        related_name='cancellation_requests'
+    )
+
+    request_type = models.CharField(
+        max_length=20,
+        choices=REQUEST_TYPE_CHOICES
+    )
+
+    status = models.CharField(
+        max_length=20,
+        choices=STATUS_CHOICES,
+        default='Pending'
+    )
+
+    reason = models.TextField(blank=True)
+
+    provider_response = models.TextField(blank=True)
+
+    requested_at = models.DateTimeField(auto_now_add=True)
+
+    reviewed_at = models.DateTimeField(
+        null=True,
+        blank=True
+    )
+
+    class Meta:
+        ordering = ['-requested_at']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['meal'],
+                condition=models.Q(status='Pending'),
+                name='one_pending_cancellation_per_meal'
+            )
+        ]
+
+    def __str__(self):
+        return (
+            f"{self.request_type} - "
+            f"{self.meal.meal_type} - "
+            f"{self.meal.date} - "
+            f"{self.status}"
+        )
