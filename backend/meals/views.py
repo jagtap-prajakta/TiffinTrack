@@ -10,6 +10,7 @@ from .serializers import (
 )
 
 from providers.permissions import IsApprovedProvider
+from enrollments.services import sync_provider_date
 
 
 # Provider meal plans
@@ -60,8 +61,14 @@ class DailyMenuListCreateView(generics.ListCreateAPIView):
         return queryset
 
     def perform_create(self, serializer):
-        serializer.save(
+
+        menu = serializer.save(
             provider=self.request.user.provider_profile
+        )
+
+        sync_provider_date(
+            menu.provider,
+            menu.date
         )
 
 
@@ -73,6 +80,27 @@ class DailyMenuDetailView(generics.RetrieveUpdateDestroyAPIView):
     def get_queryset(self):
         return DailyMenu.objects.filter(
             provider=self.request.user.provider_profile
+        )
+
+    def perform_update(self, serializer):
+
+        menu = serializer.save()
+
+        sync_provider_date(
+            menu.provider,
+            menu.date
+        )
+
+    def perform_destroy(self, instance):
+
+        provider = instance.provider
+        date = instance.date
+
+        instance.delete()
+
+        sync_provider_date(
+            provider,
+            date
         )
 
 
@@ -88,8 +116,14 @@ class ProviderHolidayListCreateView(generics.ListCreateAPIView):
         )
 
     def perform_create(self, serializer):
-        serializer.save(
+
+        holiday = serializer.save(
             provider=self.request.user.provider_profile
+        )
+
+        sync_provider_date(
+            holiday.provider,
+            holiday.date
         )
 
 
@@ -101,4 +135,16 @@ class ProviderHolidayDetailView(generics.RetrieveDestroyAPIView):
     def get_queryset(self):
         return ProviderHoliday.objects.filter(
             provider=self.request.user.provider_profile
+        )
+
+    def perform_destroy(self, instance):
+
+        provider = instance.provider
+        date = instance.date
+
+        instance.delete()
+
+        sync_provider_date(
+            provider,
+            date
         )

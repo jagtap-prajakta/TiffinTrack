@@ -8,7 +8,12 @@ from rest_framework import serializers
 
 from accounts.models import User
 from meals.models import MealPlan
-from .models import Enrollment, EnrollmentMeal
+from .models import (
+    Enrollment,
+    EnrollmentMeal,
+    MealCancellationRequest
+)
+from .services import generate_meals_for_enrollment
 
 
 def calculate_end_date(start_date, duration_type):
@@ -97,8 +102,6 @@ class EnrollmentSerializer(serializers.ModelSerializer):
 
         student = self.context['request'].user
 
-        # Lock the student row to prevent simultaneous
-        # overlapping enrollments for the same student.
         User.objects.select_for_update().get(pk=student.pk)
 
         meal_plan = validated_data['meal_plan']
@@ -125,12 +128,16 @@ class EnrollmentSerializer(serializers.ModelSerializer):
                 )
             })
 
-        return Enrollment.objects.create(
+        enrollment = Enrollment.objects.create(
             student=student,
             meal_plan=meal_plan,
             start_date=start_date,
             end_date=end_date
         )
+
+        generate_meals_for_enrollment(enrollment)
+
+        return enrollment
 
 
 class EnrollmentMealSerializer(serializers.ModelSerializer):
@@ -143,6 +150,41 @@ class EnrollmentMealSerializer(serializers.ModelSerializer):
             'meal_type',
             'status',
             'served_at'
+        ]
+
+        read_only_fields = fields
+
+
+class CancellationRequestSerializer(serializers.ModelSerializer):
+
+    student_email = serializers.CharField(
+        source='meal.enrollment.student.email',
+        read_only=True
+    )
+
+    meal_type = serializers.CharField(
+        source='meal.meal_type',
+        read_only=True
+    )
+
+    date = serializers.DateField(
+        source='meal.date',
+        read_only=True
+    )
+
+    class Meta:
+        model = MealCancellationRequest
+        fields = [
+            'id',
+            'student_email',
+            'meal_type',
+            'date',
+            'request_type',
+            'status',
+            'reason',
+            'provider_response',
+            'requested_at',
+            'reviewed_at'
         ]
 
         read_only_fields = fields
