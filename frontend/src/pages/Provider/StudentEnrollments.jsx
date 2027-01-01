@@ -1,262 +1,294 @@
-import React, { useEffect, useState } from "react";
-import api from "../../services/api";
+import { useState } from 'react'
 
-const StudentEnrollments = () => {
-  const [enrollments, setEnrollments] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("All");
-
-  useEffect(() => {
-    fetchEnrollments();
-  }, []);
-
-  const fetchEnrollments = async () => {
-    try {
-      setLoading(true);
-
-      const response = await api.get("/enrollments/provider/");
-
-      setEnrollments(
-        Array.isArray(response.data)
-          ? response.data
-          : response.data.results || []
-      );
-
-      setError("");
-    } catch (err) {
-      setError(
-        err.response?.data?.detail ||
-        "Unable to load student enrollments."
-      );
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const filteredEnrollments = enrollments.filter((item) => {
-    const studentName = item.student_name || "";
-    const email = item.student_email || "";
-    const planName = item.meal_plan_name || "";
-
-    const matchesSearch =
-      studentName.toLowerCase().includes(search.toLowerCase()) ||
-      email.toLowerCase().includes(search.toLowerCase()) ||
-      planName.toLowerCase().includes(search.toLowerCase());
-
-    const matchesStatus =
-      statusFilter === "All" ||
-      item.status?.toLowerCase() === statusFilter.toLowerCase();
-
-    return matchesSearch && matchesStatus;
-  });
-
-  const cancelEnrollment = async (id) => {
-    if (!window.confirm("Are you sure you want to cancel this enrollment?")) {
-      return;
-    }
-
-    try {
-      await api.patch(`/enrollments/${id}/`, {
-        status: "Cancelled",
-      });
-
-      await fetchEnrollments();
-    } catch (err) {
-      setError(
-        err.response?.data?.detail ||
-        "Unable to update enrollment."
-      );
-    }
-  };
+function StudentEnrollments() {
+  const [search, setSearch] = useState('')
+  const [status, setStatus] = useState('All')
 
   return (
     <div className="provider-enrollments">
 
       <style>{`
         .provider-enrollments {
-          min-height: 100vh;
-          padding: 30px;
-          background: #f5f7fb;
-          font-family: Arial, sans-serif;
-          color: #243047;
+          width: 100%;
+          color: #244b3b;
         }
 
-        .enrollment-header {
-          margin-bottom: 25px;
+        .enrollment-heading {
+          margin-bottom: 22px;
         }
 
-        .enrollment-header h1 {
+        .enrollment-heading h1 {
+          font-size: 22px;
+          font-weight: 600;
+          margin: 0 0 6px;
+        }
+
+        .enrollment-heading p {
+          font-size: 11px;
+          color: #89948c;
           margin: 0;
-          font-size: 28px;
         }
 
-        .enrollment-header p {
-          color: #7b8495;
+        .enrollment-summary {
+          display: grid;
+          grid-template-columns: repeat(3, 1fr);
+          gap: 15px;
+          margin-bottom: 18px;
         }
 
         .enrollment-card {
           background: white;
-          padding: 25px;
-          border-radius: 14px;
-          overflow-x: auto;
+          padding: 18px;
+          border-radius: 11px;
+        }
+
+        .enrollment-card-label {
+          color: #89948c;
+          font-size: 10px;
+          margin-bottom: 12px;
+        }
+
+        .enrollment-card-value {
+          color: #244b3b;
+          font-size: 23px;
+          font-weight: 600;
+        }
+
+        .enrollment-records {
+          background: white;
+          border-radius: 11px;
+          padding: 19px;
+        }
+
+        .enrollment-records-heading {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          flex-wrap: wrap;
+          gap: 12px;
+          margin-bottom: 18px;
+        }
+
+        .enrollment-records-heading h2 {
+          font-size: 14px;
+          margin: 0;
         }
 
         .enrollment-filters {
           display: flex;
-          gap: 15px;
           flex-wrap: wrap;
-          margin-bottom: 25px;
+          gap: 10px;
+          margin-bottom: 18px;
         }
 
-        .enrollment-filters input,
-        .enrollment-filters select {
-          padding: 12px;
-          border: 1px solid #dce1e9;
-          border-radius: 8px;
-          min-width: 200px;
+        .enrollment-input,
+        .enrollment-select {
+          padding: 10px 12px;
+          border: 1px solid #e8ebe5;
+          background: #f5f6f1;
+          border-radius: 7px;
+          font-size: 10px;
+          color: #244b3b;
+          outline: none;
+        }
+
+        .enrollment-search {
+          flex: 1;
+          min-width: 180px;
+        }
+
+        .enrollment-table-wrapper {
+          overflow-x: auto;
         }
 
         .enrollment-table {
           width: 100%;
+          min-width: 650px;
           border-collapse: collapse;
-          text-align: left;
-        }
-
-        .enrollment-table th,
-        .enrollment-table td {
-          padding: 15px;
-          border-bottom: 1px solid #edf0f5;
         }
 
         .enrollment-table th {
-          color: #7b8495;
+          text-align: left;
+          background: #f5f6f1;
+          padding: 13px 10px;
+          color: #829087;
+          font-size: 9px;
+          font-weight: 500;
         }
 
-        .enrollment-status {
-          background: #e7f8f0;
-          color: #159765;
-          padding: 6px 12px;
-          border-radius: 20px;
-          font-size: 12px;
+        .enrollment-table td {
+          padding: 14px 10px;
+          border-bottom: 1px solid #edf0eb;
+          font-size: 10px;
         }
 
-        .cancel-enrollment {
-          border: none;
-          background: #fff0f0;
-          color: #d64545;
-          padding: 8px 12px;
-          border-radius: 6px;
-          cursor: pointer;
+        .enrollment-empty {
+          text-align: center;
+          padding: 35px 15px !important;
+          color: #89948c;
+          line-height: 1.7;
         }
 
-        .enrollment-error {
-          color: #d64545;
-          margin-bottom: 15px;
+        .enrollment-notice {
+          display: flex;
+          gap: 12px;
+          align-items: flex-start;
+          padding: 15px;
+          background: #fff5e5;
+          border: 1px solid #f0e1c5;
+          color: #85632e;
+          border-radius: 9px;
+          margin-bottom: 17px;
+          font-size: 10px;
+          line-height: 1.7;
         }
 
-        @media(max-width: 600px) {
-          .provider-enrollments {
-            padding: 15px;
+        .enrollment-notice strong {
+          display: block;
+          margin-bottom: 3px;
+          font-size: 11px;
+        }
+
+        @media (max-width: 650px) {
+          .enrollment-summary {
+            grid-template-columns: 1fr;
+          }
+
+          .enrollment-records {
+            padding: 14px;
           }
         }
       `}</style>
 
-      <div className="enrollment-header">
-        <h1>Student Enrollments 👥</h1>
-        <p>View and manage students enrolled in your meal plans.</p>
+      {/* HEADING */}
+      <div className="enrollment-heading">
+        <h1>Student enrollments</h1>
+
+        <p>
+          View students enrolled in your meal plans.
+        </p>
       </div>
 
-      {error && (
-        <p className="enrollment-error">{error}</p>
-      )}
+      {/* BACKEND NOTICE */}
+      <div className="enrollment-notice">
 
-      <div className="enrollment-card">
+        <span>ⓘ</span>
+
+        <div>
+          <strong>Enrollment data connection pending</strong>
+
+          Your current backend does not provide a
+          provider-side student enrollment listing API.
+          Student records will appear here after that
+          API is implemented.
+        </div>
+
+      </div>
+
+      {/* SUMMARY CARDS */}
+      <div className="enrollment-summary">
+
+        <div className="enrollment-card">
+          <div className="enrollment-card-label">
+            Total enrolled students
+          </div>
+
+          <div className="enrollment-card-value">—</div>
+        </div>
+
+        <div className="enrollment-card">
+          <div className="enrollment-card-label">
+            Active enrollments
+          </div>
+
+          <div className="enrollment-card-value">—</div>
+        </div>
+
+        <div className="enrollment-card">
+          <div className="enrollment-card-label">
+            Completed enrollments
+          </div>
+
+          <div className="enrollment-card-value">—</div>
+        </div>
+
+      </div>
+
+      {/* STUDENT RECORDS */}
+      <div className="enrollment-records">
+
+        <div className="enrollment-records-heading">
+
+          <h2>Enrolled students</h2>
+
+        </div>
 
         <div className="enrollment-filters">
 
           <input
+            className="enrollment-input enrollment-search"
             type="text"
-            placeholder="Search student or meal plan..."
+            placeholder="Search student name or email..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
 
           <select
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value)}
+            className="enrollment-select"
+            value={status}
+            onChange={(e) => setStatus(e.target.value)}
           >
-            <option value="All">All Status</option>
+            <option value="All">All enrollments</option>
             <option value="Active">Active</option>
-            <option value="Pending">Pending</option>
+            <option value="Completed">Completed</option>
             <option value="Cancelled">Cancelled</option>
           </select>
 
         </div>
 
-        {loading ? (
-          <p>Loading enrollments...</p>
-        ) : filteredEnrollments.length === 0 ? (
-          <p>No student enrollments found.</p>
-        ) : (
+        <div className="enrollment-table-wrapper">
 
           <table className="enrollment-table">
 
             <thead>
               <tr>
-                <th>Student</th>
-                <th>Email</th>
-                <th>Meal Plan</th>
-                <th>Start Date</th>
-                <th>Status</th>
-                <th>Action</th>
+                <th>STUDENT</th>
+                <th>MEAL PLAN</th>
+                <th>START DATE</th>
+                <th>END DATE</th>
+                <th>STATUS</th>
               </tr>
             </thead>
 
             <tbody>
 
-              {filteredEnrollments.map((item) => (
-                <tr key={item.id}>
+              <tr>
+                <td colSpan="5" className="enrollment-empty">
 
-                  <td>{item.student_name}</td>
+                  <div style={{ fontSize: '24px', marginBottom: '10px' }}>
+                    ♙
+                  </div>
 
-                  <td>{item.student_email}</td>
+                  <strong>No enrollment records available</strong>
 
-                  <td>{item.meal_plan_name}</td>
+                  <br />
 
-                  <td>{item.start_date || "-"}</td>
+                  Student enrollment information will appear
+                  once the provider enrollment API is available.
 
-                  <td>
-                    <span className="enrollment-status">
-                      {item.status}
-                    </span>
-                  </td>
-
-                  <td>
-                    {item.status?.toLowerCase() === "active" && (
-                      <button
-                        className="cancel-enrollment"
-                        onClick={() => cancelEnrollment(item.id)}
-                      >
-                        Cancel
-                      </button>
-                    )}
-                  </td>
-
-                </tr>
-              ))}
+                </td>
+              </tr>
 
             </tbody>
 
           </table>
 
-        )}
+        </div>
 
       </div>
 
     </div>
-  );
-};
+  )
+}
 
-export default StudentEnrollments;
+export default StudentEnrollments
