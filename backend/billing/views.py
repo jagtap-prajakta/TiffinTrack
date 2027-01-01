@@ -19,6 +19,7 @@ from .models import Bill, Payment
 from .serializers import BillSerializer, PaymentSerializer
 
 
+
 class ProviderGenerateMonthlyBillsView(APIView):
 
     permission_classes = [IsAuthenticated, IsApprovedProvider]
@@ -63,10 +64,12 @@ class ProviderGenerateMonthlyBillsView(APIView):
             total=Sum('price')
         )
 
-        created_bills = []
+        created_bills = 0
         existing_bills = 0
         updated_bills = 0
         zero_amount_bills = 0
+
+        processed_bill_ids = []
 
         with transaction.atomic():
 
@@ -94,34 +97,63 @@ class ProviderGenerateMonthlyBillsView(APIView):
                     }
                 )
 
-                if created:
-                    created_bills.append(bill)
+                # Lock the bill before updating its amount
+                bill = Bill.objects.select_for_update().get(
+                    pk=bill.pk
+                )
 
+                if created:
+                    created_bills += 1
                 else:
                     existing_bills += 1
 
-                    # Update the bill only if no payment has been received.
-                    if bill.amount_paid == Decimal('0.00'):
-                        if bill.total_amount != total:
-                            bill.total_amount = total
-                            bill.save(update_fields=['total_amount'])
-                            updated_bills += 1
+                # Never make the bill total lower than the amount paid
+                new_total = max(total, bill.amount_paid)
+
+                # Update payment status
+                if bill.amount_paid == new_total:
+                    new_status = 'Paid'
+                elif bill.amount_paid > 0:
+                    new_status = 'Partially Paid'
+                else:
+                    new_status = 'Pending'
+
+                changed_fields = []
+
+                if bill.total_amount != new_total:
+                    bill.total_amount = new_total
+                    changed_fields.append('total_amount')
+
+                if bill.payment_status != new_status:
+                    bill.payment_status = new_status
+                    changed_fields.append('payment_status')
+
+                if changed_fields:
+                    bill.save(update_fields=changed_fields)
+
+                    if not created:
+                        updated_bills += 1
+
+                processed_bill_ids.append(bill.id)
+
+        bills = Bill.objects.filter(
+            id__in=processed_bill_ids
+        ).prefetch_related('payments')
 
         return Response(
             {
                 'message': 'Monthly billing process completed.',
-                'new_bills_created': len(created_bills),
+                'new_bills_created': created_bills,
                 'existing_bills_found': existing_bills,
-                'zero_amount_bills_skipped': zero_amount_bills,
                 'updated_bills': updated_bills,
+                'zero_amount_bills_skipped': zero_amount_bills,
                 'bills': BillSerializer(
-                    created_bills,
+                    bills,
                     many=True
                 ).data
             },
             status=status.HTTP_200_OK
         )
-
 
 class ProviderBillListView(APIView):
 

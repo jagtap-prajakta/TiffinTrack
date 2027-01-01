@@ -18,7 +18,8 @@ from .models import (
 from .serializers import (
     EnrollmentSerializer,
     EnrollmentMealSerializer,
-    CancellationRequestSerializer
+    CancellationRequestSerializer,
+    ProviderMealSerializer
 )
 from .permissions import IsStudentUser
 
@@ -351,3 +352,27 @@ class ProviderMarkMealServedView(APIView):
             },
             status=status.HTTP_200_OK
         )
+
+class ProviderMealListView(generics.ListAPIView):
+
+    serializer_class = ProviderMealSerializer
+    permission_classes = [IsAuthenticated, IsApprovedProvider]
+
+    def get_queryset(self):
+
+        provider = self.request.user.provider_profile
+
+        queryset = EnrollmentMeal.objects.filter(
+            enrollment__meal_plan__provider=provider
+        ).select_related(
+            'enrollment',
+            'enrollment__student',
+            'enrollment__meal_plan'
+        )
+
+        date = self.request.query_params.get('date')
+
+        if date:
+            queryset = queryset.filter(date=date)
+
+        return queryset.order_by('date', 'meal_type')

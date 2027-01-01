@@ -1,10 +1,13 @@
 
 from datetime import timedelta
 
+from django.utils import timezone
+
 from enrollments.models import Enrollment, EnrollmentMeal
 from meals.models import DailyMenu, ProviderHoliday
 
 
+# Meal types and their related fields in MealPlan and DailyMenu
 MEAL_SETTINGS = {
     'Breakfast': ('includes_breakfast', 'breakfast_available'),
     'Lunch': ('includes_lunch', 'lunch_available'),
@@ -14,6 +17,10 @@ MEAL_SETTINGS = {
 
 def generate_meals_for_date(enrollment, date):
 
+    # Do not generate or modify meals for past dates
+    if date < timezone.localdate():
+        return
+
     if enrollment.status != 'Active':
         return
 
@@ -22,11 +29,13 @@ def generate_meals_for_date(enrollment, date):
 
     provider = enrollment.meal_plan.provider
 
+    # Check whether the provider has declared a holiday
     holiday = ProviderHoliday.objects.filter(
         provider=provider,
         date=date
     ).exists()
 
+    # Get the provider's menu for this date
     daily_menu = DailyMenu.objects.filter(
         provider=provider,
         date=date
@@ -36,17 +45,20 @@ def generate_meals_for_date(enrollment, date):
 
         plan_field, menu_field = fields
 
+        # Check whether this meal is included in the student's plan
         included = getattr(enrollment.meal_plan, plan_field)
 
         if not included:
             continue
 
+        # Check whether a meal record already exists
         meal = EnrollmentMeal.objects.filter(
             enrollment=enrollment,
             date=date,
             meal_type=meal_type
         ).first()
 
+        # Check whether the meal is available
         available = (
             not holiday
             and daily_menu is not None
@@ -56,6 +68,8 @@ def generate_meals_for_date(enrollment, date):
         if available:
 
             if meal is None:
+
+                # Save the meal price when the meal record is created
                 meal_price = getattr(
                     enrollment.meal_plan,
                     f'{meal_type.lower()}_price'
@@ -69,10 +83,19 @@ def generate_meals_for_date(enrollment, date):
                     status='Scheduled'
                 )
 
-        elif meal and meal.status == 'Scheduled':
+            elif meal.status == 'Not Served':
 
-            meal.status = 'Not Served'
-            meal.save(update_fields=['status'])
+                # Restore a previously unavailable future/today meal
+                meal.status = 'Scheduled'
+                meal.save(update_fields=['status'])
+
+        else:
+
+            # Mark only scheduled meals as unavailable
+            if meal and meal.status == 'Scheduled':
+
+                meal.status = 'Not Served'
+                meal.save(update_fields=['status'])
 
 
 def generate_meals_for_enrollment(enrollment):

@@ -154,6 +154,37 @@ class EnrollmentMealSerializer(serializers.ModelSerializer):
 
         read_only_fields = fields
 
+class ProviderMealSerializer(serializers.ModelSerializer):
+
+    student_name = serializers.CharField(
+        source='enrollment.student.get_full_name',
+        read_only=True
+    )
+
+    student_email = serializers.CharField(
+        source='enrollment.student.email',
+        read_only=True
+    )
+
+    plan_name = serializers.CharField(
+        source='enrollment.meal_plan.name',
+        read_only=True
+    )
+
+    class Meta:
+        model = EnrollmentMeal
+        fields = [
+            'id',
+            'student_name',
+            'student_email',
+            'plan_name',
+            'date',
+            'meal_type',
+            'price',
+            'status',
+            'served_at'
+        ]
+
 
 class CancellationRequestSerializer(serializers.ModelSerializer):
 

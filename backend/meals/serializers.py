@@ -30,6 +30,13 @@ class MealPlanSerializer(serializers.ModelSerializer):
             'updated_at'
         ]
 
+    def validate_price(self, value):
+        if value is None or value < 0:
+            raise serializers.ValidationError(
+                'Plan price cannot be negative or empty.'
+                )
+        return value
+
     def validate(self, data):
 
         breakfast = data.get(

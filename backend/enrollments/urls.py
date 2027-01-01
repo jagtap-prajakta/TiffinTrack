@@ -9,7 +9,8 @@ from .views import (
     StudentEmergencyCancellationView,
     ProviderCancellationRequestListView,
     ProviderCancellationReviewView,
-    ProviderMarkMealServedView
+    ProviderMarkMealServedView,
+    ProviderMealListView
 )
 
 
@@ -67,5 +68,11 @@ urlpatterns = [
         'provider/meals/<int:pk>/served/',
         ProviderMarkMealServedView.as_view(),
         name='provider_mark_meal_served'
+    ),
+
+    path(
+        'provider/meals/',
+        ProviderMealListView.as_view(),
+        name='provider_meals'
     ),
 ]
