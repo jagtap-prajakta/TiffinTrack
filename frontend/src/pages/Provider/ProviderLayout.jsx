@@ -1,317 +1,337 @@
-import React from "react";
-import { NavLink, Outlet } from "react-router-dom";
-
-const navigation = [
-    {
-        name: "Overview",
-        path: "/provider-dashboard",
-        icon: "▦"
-    },
-    {
-        name: "Meal Management",
-        path: "/provider-meal-management",
-        icon: "♨"
-    },
-    {
-        name: "Billing & Payments",
-        path: "/provider-billing",
-        icon: "▤"
-    }
-];
+import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 
 function ProviderLayout() {
-    return (
-        <div className="provider-layout">
+  const navigate = useNavigate()
 
-            {/* Sidebar */}
-            <aside className="provider-sidebar">
+  const currentUser = JSON.parse(
+    localStorage.getItem('currentUser') || '{}'
+  )
 
-                <div className="provider-logo">
-                    <span>♨</span>
-                    <div>
-                        <h2>TiffinTrack</h2>
-                        <p>Provider Workspace</p>
-                    </div>
-                </div>
+  const providerName =
+    currentUser.name ||
+    currentUser.username ||
+    'Provider'
 
-                <div className="sidebar-heading">
-                    PROVIDER WORKSPACE
-                </div>
+  const handleLogout = () => {
+    localStorage.removeItem('currentUser')
+    sessionStorage.removeItem('tiffin_access')
+    sessionStorage.removeItem('tiffin_refresh')
 
-                <nav className="provider-navigation">
-                    {navigation.map((item) => (
-                        <NavLink
-                            key={item.path}
-                            to={item.path}
-                            className={({ isActive }) =>
-                                isActive ? "nav-item active" : "nav-item"
-                            }
-                        >
-                            <span className="nav-icon">{item.icon}</span>
-                            {item.name}
-                        </NavLink>
-                    ))}
-                </nav>
+    navigate('/login')
+  }
 
-                <div className="sidebar-help">
-                    <h4>A little help?</h4>
-                    <p>
-                        Questions about your meals,
-                        billing or students?
-                    </p>
-                    <a href="mailto:support@tiffintrack.com">
-                        Help & support →
-                    </a>
-                </div>
+  const navStyle = ({ isActive }) => ({
+    display: 'flex',
+    alignItems: 'center',
+    gap: '12px',
+    padding: '13px 14px',
+    marginBottom: '5px',
+    borderRadius: '8px',
+    textDecoration: 'none',
+    fontSize: '13px',
+    fontWeight: isActive ? '600' : '400',
+    color: isActive ? '#ffffff' : '#52665c',
+    background: isActive ? '#18513e' : 'transparent',
+    transition: '0.2s'
+  })
 
-                <button
-                    className="provider-logout"
-                    onClick={() => {
-                        sessionStorage.removeItem("tiffin_access");
-                        sessionStorage.removeItem("tiffin_refresh");
-                        window.location.href = "/login";
-                    }}
-                >
-                    ↪ &nbsp; Logout
-                </button>
+  return (
+    <div className="provider-layout">
 
-            </aside>
+      <style>{`
+        * {
+          box-sizing: border-box;
+        }
 
-            {/* Main Section */}
-            <main className="provider-main">
+        .provider-layout {
+          display: flex;
+          min-height: 100vh;
+          background: #f5f6f1;
+          font-family: Arial, sans-serif;
+          color: #244536;
+        }
 
-                <header className="provider-header">
-                    <div>
-                        <span>Workspace</span>
-                        <span className="header-separator">/</span>
-                        <strong>Provider</strong>
-                    </div>
+        .provider-sidebar {
+          width: 225px;
+          min-width: 225px;
+          background: #ffffff;
+          border-right: 1px solid #e8ebe5;
+          display: flex;
+          flex-direction: column;
+          padding: 25px 15px 18px;
+        }
 
-                    <div className="provider-profile">
-                        <span className="notification-icon">♧</span>
+        .provider-logo {
+          font-size: 19px;
+          font-weight: bold;
+          color: #18513e;
+          padding: 0 8px;
+          margin-bottom: 32px;
+        }
 
-                        <div>
-                            <strong>Tiffin Provider</strong>
-                            <p>Provider Account</p>
-                        </div>
+        .provider-section-label {
+          font-size: 9px;
+          font-weight: bold;
+          color: #829087;
+          letter-spacing: 0.5px;
+          padding: 0 8px;
+          margin-bottom: 13px;
+        }
 
-                        <div className="profile-avatar">
-                            P
-                        </div>
-                    </div>
-                </header>
+        .provider-sidebar-bottom {
+          margin-top: auto;
+        }
 
-                <section className="provider-content">
-                    <Outlet />
-                </section>
+        .provider-help {
+          background: #f5f6f1;
+          padding: 14px;
+          border-radius: 10px;
+          margin-bottom: 22px;
+        }
 
-            </main>
+        .provider-help h4 {
+          margin: 0 0 8px;
+          font-size: 12px;
+          color: #244536;
+        }
 
-            {/* Layout Styling */}
-            <style>{`
+        .provider-help p {
+          font-size: 10px;
+          line-height: 1.6;
+          color: #7c8980;
+          margin: 0 0 8px;
+        }
 
-                * {
-                    box-sizing: border-box;
-                }
+        .provider-help a {
+          color: #18513e;
+          font-size: 10px;
+          font-weight: bold;
+          text-decoration: none;
+        }
 
-                .provider-layout {
-                    display: flex;
-                    min-height: 100vh;
-                    background: #f5f6f0;
-                    font-family: Arial, sans-serif;
-                    color: #183c30;
-                }
+        .provider-logout {
+          border: none;
+          background: transparent;
+          color: #617269;
+          padding: 10px 8px;
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          cursor: pointer;
+          font-size: 12px;
+          width: 100%;
+          text-align: left;
+        }
 
-                .provider-sidebar {
-                    width: 235px;
-                    min-width: 235px;
-                    background: #174b3a;
-                    color: white;
-                    padding: 25px 16px;
-                    display: flex;
-                    flex-direction: column;
-                }
+        .provider-main {
+          flex: 1;
+          min-width: 0;
+        }
 
-                .provider-logo {
-                    display: flex;
-                    align-items: center;
-                    gap: 12px;
-                    margin-bottom: 55px;
-                    padding: 0 8px;
-                }
+        .provider-topbar {
+          height: 62px;
+          background: #ffffff;
+          border-bottom: 1px solid #e8ebe5;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 0 28px;
+        }
 
-                .provider-logo > span {
-                    font-size: 29px;
-                }
+        .provider-breadcrumb {
+          font-size: 11px;
+          color: #829087;
+        }
 
-                .provider-logo h2 {
-                    font-size: 19px;
-                }
+        .provider-profile {
+          display: flex;
+          align-items: center;
+          gap: 12px;
+        }
 
-                .provider-logo p {
-                    font-size: 11px;
-                    color: #c4d8cd;
-                    margin-top: 4px;
-                }
+        .provider-bell {
+          font-size: 17px;
+          color: #617269;
+          margin-right: 12px;
+        }
 
-                .sidebar-heading {
-                    font-size: 10px;
-                    letter-spacing: 1px;
-                    color: #b8d0c2;
-                    margin: 0 8px 15px;
-                }
+        .provider-profile-name {
+          font-size: 12px;
+          font-weight: bold;
+          color: #244536;
+        }
 
-                .provider-navigation {
-                    display: flex;
-                    flex-direction: column;
-                    gap: 8px;
-                }
+        .provider-profile-role {
+          font-size: 10px;
+          color: #829087;
+          margin-top: 4px;
+        }
 
-                .nav-item {
-                    display: flex;
-                    align-items: center;
-                    gap: 13px;
-                    padding: 13px 12px;
-                    text-decoration: none;
-                    color: #e0ebe4;
-                    font-size: 13px;
-                    border-radius: 7px;
-                    transition: 0.2s;
-                }
+        .provider-content {
+          padding: 28px 25px;
+          min-height: calc(100vh - 62px);
+        }
 
-                .nav-item:hover,
-                .nav-item.active {
-                    background: #28634e;
-                    color: white;
-                }
+        @media (max-width: 700px) {
+          .provider-sidebar {
+            width: 175px;
+            min-width: 175px;
+            padding: 20px 9px;
+          }
 
-                .nav-icon {
-                    font-size: 19px;
-                    width: 22px;
-                    text-align: center;
-                }
+          .provider-topbar {
+            padding: 0 15px;
+          }
 
-                .sidebar-help {
-                    margin-top: auto;
-                    background: #28634e;
-                    padding: 15px;
-                    border-radius: 8px;
-                    margin-bottom: 20px;
-                }
+          .provider-content {
+            padding: 18px 12px;
+          }
+        }
 
-                .sidebar-help h4 {
-                    font-size: 12px;
-                    margin-bottom: 8px;
-                }
+        @media (max-width: 480px) {
+          .provider-sidebar {
+            width: 65px;
+            min-width: 65px;
+            padding: 18px 7px;
+          }
 
-                .sidebar-help p {
-                    font-size: 11px;
-                    line-height: 1.6;
-                    color: #d3e3d9;
-                    margin-bottom: 10px;
-                }
+          .provider-logo {
+            font-size: 0;
+            padding: 0;
+            text-align: center;
+          }
 
-                .sidebar-help a {
-                    color: white;
-                    font-size: 11px;
-                    text-decoration: none;
-                }
+          .provider-logo::after {
+            content: 'TT';
+            font-size: 18px;
+          }
 
-                .provider-logout {
-                    background: transparent;
-                    border: none;
-                    border-top: 1px solid #638273;
-                    color: white;
-                    padding: 20px 8px 5px;
-                    text-align: left;
-                    cursor: pointer;
-                    font-size: 13px;
-                }
+          .provider-section-label,
+          .provider-help,
+          .provider-nav-text,
+          .provider-logout-text {
+            display: none;
+          }
 
-                .provider-main {
-                    flex: 1;
-                    min-width: 0;
-                }
+          .provider-nav-link {
+            justify-content: center;
+            padding: 13px 5px !important;
+          }
 
-                .provider-header {
-                    height: 75px;
-                    background: white;
-                    border-bottom: 1px solid #e8e9e1;
-                    padding: 0 35px;
-                    display: flex;
-                    align-items: center;
-                    justify-content: space-between;
-                }
+          .provider-logout {
+            justify-content: center;
+          }
 
-                .provider-header > div:first-child {
-                    font-size: 12px;
-                    color: #7d897f;
-                }
+          .provider-profile-role,
+          .provider-breadcrumb {
+            display: none;
+          }
+        }
+      `}</style>
 
-                .header-separator {
-                    margin: 0 10px;
-                }
+      {/* SIDEBAR */}
+      <aside className="provider-sidebar">
 
-                .provider-header strong {
-                    color: #244b3b;
-                }
+        <div className="provider-logo">
+          ⚕ TiffinTrack
+        </div>
 
-                .provider-profile {
-                    display: flex;
-                    align-items: center;
-                    gap: 15px;
-                }
+        <div className="provider-section-label">
+          PROVIDER WORKSPACE
+        </div>
 
-                .notification-icon {
-                    font-size: 20px;
-                }
+        <nav>
 
-                .provider-profile strong {
-                    font-size: 12px;
-                }
+          <NavLink
+            to="/provider-dashboard"
+            end
+            className="provider-nav-link"
+            style={navStyle}
+          >
+            <span>▦</span>
+            <span className="provider-nav-text">Overview</span>
+          </NavLink>
 
-                .provider-profile p {
-                    font-size: 10px;
-                    color: #879187;
-                    margin-top: 4px;
-                }
+          <NavLink
+            to="/provider-meal-management"
+            className="provider-nav-link"
+            style={navStyle}
+          >
+            <span>♜</span>
+            <span className="provider-nav-text">Meal management</span>
+          </NavLink>
 
-                .profile-avatar {
-                    width: 36px;
-                    height: 36px;
-                    background: #dcebe1;
-                    color: #174b3a;
-                    border-radius: 50%;
-                    display: flex;
-                    justify-content: center;
-                    align-items: center;
-                    font-weight: bold;
-                }
+          <NavLink
+            to="/provider-billing"
+            className="provider-nav-link"
+            style={navStyle}
+          >
+            <span>▤</span>
+            <span className="provider-nav-text">Billing & payments</span>
+          </NavLink>
 
-                .provider-content {
-                    padding: 30px 35px;
-                }
+        </nav>
 
-                @media (max-width: 700px) {
-                    .provider-sidebar {
-                        width: 180px;
-                        min-width: 180px;
-                        padding: 18px 10px;
-                    }
+        <div className="provider-sidebar-bottom">
 
-                    .provider-header {
-                        padding: 0 15px;
-                    }
+          <div className="provider-help">
+            <h4>A little help?</h4>
+            <p>
+              Cutoffs, credits and more.
+              We've got you covered.
+            </p>
+            <a href="mailto:support@tiffintrack.com">
+              Help & support ↗
+            </a>
+          </div>
 
-                    .provider-content {
-                        padding: 20px 15px;
-                    }
-                }
-
-            `}</style>
+          <button
+            className="provider-logout"
+            onClick={handleLogout}
+          >
+            <span>⇥</span>
+            <span className="provider-logout-text">Log out</span>
+          </button>
 
         </div>
-    );
+
+      </aside>
+
+      {/* MAIN CONTENT */}
+      <main className="provider-main">
+
+        <header className="provider-topbar">
+
+          <div className="provider-breadcrumb">
+            Workspace&nbsp; / &nbsp;Provider
+          </div>
+
+          <div className="provider-profile">
+
+            <span className="provider-bell">♧</span>
+
+            <div>
+              <div className="provider-profile-name">
+                {providerName}
+              </div>
+
+              <div className="provider-profile-role">
+                Provider · Pune
+              </div>
+            </div>
+
+          </div>
+
+        </header>
+
+        <section className="provider-content">
+          <Outlet />
+        </section>
+
+      </main>
+
+    </div>
+  )
 }
 
-export default ProviderLayout;
+export default ProviderLayout
