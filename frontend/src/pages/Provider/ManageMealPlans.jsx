@@ -1,41 +1,48 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import api from "../../services/api";
 
 const ManageMealPlans = () => {
-  const [plans, setPlans] = useState([
-    {
-      id: 1,
-      name: "Monthly Lunch Plan",
-      type: "Lunch",
-      price: 2500,
-      duration: "Monthly",
-      status: "Active",
-    },
-    {
-      id: 2,
-      name: "Monthly Dinner Plan",
-      type: "Dinner",
-      price: 2200,
-      duration: "Monthly",
-      status: "Active",
-    },
-    {
-      id: 3,
-      name: "Full Day Meal Plan",
-      type: "Both",
-      price: 4500,
-      duration: "Monthly",
-      status: "Active",
-    },
-  ]);
-
+  const [plans, setPlans] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [showForm, setShowForm] = useState(false);
+  const [editingId, setEditingId] = useState(null);
 
-  const [form, setForm] = useState({
+  const initialForm = {
     name: "",
-    type: "Lunch",
+    meal_type: "Lunch",
     price: "",
     duration: "Monthly",
-  });
+  };
+
+  const [form, setForm] = useState(initialForm);
+
+  useEffect(() => {
+    fetchPlans();
+  }, []);
+
+  const fetchPlans = async () => {
+    try {
+      setLoading(true);
+
+      const response = await api.get("/meals/plans/");
+
+      setPlans(
+        Array.isArray(response.data)
+          ? response.data
+          : response.data.results || []
+      );
+
+      setError("");
+    } catch (err) {
+      setError(
+        err.response?.data?.detail ||
+        "Unable to fetch meal plans."
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleChange = (e) => {
     setForm({
@@ -44,34 +51,69 @@ const ManageMealPlans = () => {
     });
   };
 
-  const addPlan = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
 
-    const newPlan = {
-      id: Date.now(),
-      ...form,
-      price: Number(form.price),
-      status: "Active",
-    };
+    try {
+      const data = {
+        name: form.name,
+        meal_type: form.meal_type,
+        price: Number(form.price),
+        duration: form.duration,
+      };
 
-    setPlans([...plans, newPlan]);
-    setForm({
-      name: "",
-      type: "Lunch",
-      price: "",
-      duration: "Monthly",
-    });
-    setShowForm(false);
+      if (editingId) {
+        await api.patch(`/meals/plans/${editingId}/`, data);
+      } else {
+        await api.post("/meals/plans/", data);
+      }
+
+      setForm(initialForm);
+      setEditingId(null);
+      setShowForm(false);
+
+      await fetchPlans();
+
+    } catch (err) {
+      setError(
+        JSON.stringify(
+          err.response?.data || "Unable to save meal plan."
+        )
+      );
+    }
   };
 
-  const deletePlan = (id) => {
-    if (window.confirm("Are you sure you want to delete this plan?")) {
-      setPlans(plans.filter((plan) => plan.id !== id));
+  const editPlan = (plan) => {
+    setForm({
+      name: plan.name || "",
+      meal_type: plan.meal_type || "Lunch",
+      price: plan.price || "",
+      duration: plan.duration || "Monthly",
+    });
+
+    setEditingId(plan.id);
+    setShowForm(true);
+  };
+
+  const deletePlan = async (id) => {
+    if (!window.confirm("Are you sure you want to delete this meal plan?")) {
+      return;
+    }
+
+    try {
+      await api.delete(`/meals/plans/${id}/`);
+      await fetchPlans();
+    } catch (err) {
+      setError(
+        err.response?.data?.detail ||
+        "Unable to delete meal plan."
+      );
     }
   };
 
   return (
     <div className="meal-plans-page">
+
       <style>{`
         .meal-plans-page {
           min-height: 100vh;
@@ -99,49 +141,23 @@ const ManageMealPlans = () => {
           color: #7b8495;
         }
 
-        .add-plan-btn {
+        .add-plan-btn,
+        .save-plan-btn {
           background: #159765;
           color: white;
           border: none;
-          padding: 13px 20px;
+          padding: 12px 20px;
           border-radius: 8px;
           cursor: pointer;
-          font-weight: 600;
         }
 
-        .add-plan-btn:hover {
-          background: #107c52;
-        }
-
-        .plan-summary {
-          display: grid;
-          grid-template-columns: repeat(3, 1fr);
-          gap: 20px;
-          margin-bottom: 25px;
-        }
-
-        .summary-card {
-          background: white;
-          padding: 22px;
-          border-radius: 12px;
-          border: 1px solid #edf0f5;
-        }
-
-        .summary-card h2 {
-          margin: 0;
-          font-size: 26px;
-        }
-
-        .summary-card p {
-          color: #7b8495;
-        }
-
-        .plans-table-container {
+        .plans-table-container,
+        .plan-form-container {
           background: white;
           padding: 25px;
           border-radius: 14px;
+          margin-bottom: 25px;
           overflow-x: auto;
-          border: 1px solid #edf0f5;
         }
 
         .plans-table {
@@ -152,38 +168,12 @@ const ManageMealPlans = () => {
 
         .plans-table th,
         .plans-table td {
-          padding: 16px 12px;
+          padding: 15px;
           border-bottom: 1px solid #edf0f5;
         }
 
         .plans-table th {
           color: #7b8495;
-          font-size: 13px;
-        }
-
-        .plan-status {
-          color: #159765;
-          background: #e7f8f0;
-          padding: 6px 12px;
-          border-radius: 20px;
-          font-size: 12px;
-        }
-
-        .delete-plan-btn {
-          border: none;
-          background: #fff0f0;
-          color: #d64545;
-          padding: 8px 12px;
-          border-radius: 6px;
-          cursor: pointer;
-        }
-
-        .plan-form-container {
-          background: white;
-          padding: 25px;
-          border-radius: 14px;
-          margin-bottom: 25px;
-          border: 1px solid #edf0f5;
         }
 
         .plan-form {
@@ -194,7 +184,6 @@ const ManageMealPlans = () => {
 
         .plan-form label {
           display: block;
-          font-size: 14px;
           margin-bottom: 8px;
           font-weight: 600;
         }
@@ -208,20 +197,30 @@ const ManageMealPlans = () => {
           box-sizing: border-box;
         }
 
-        .save-plan-btn {
-          background: #159765;
-          color: white;
-          padding: 12px 20px;
+        .action-btn {
           border: none;
-          border-radius: 7px;
+          padding: 8px 12px;
+          border-radius: 6px;
           cursor: pointer;
+          margin-right: 5px;
         }
 
-        @media(max-width: 700px) {
-          .plan-summary {
-            grid-template-columns: 1fr;
-          }
+        .edit-btn {
+          background: #eaf1ff;
+          color: #3267b2;
+        }
 
+        .delete-btn {
+          background: #fff0f0;
+          color: #d64545;
+        }
+
+        .error-message {
+          color: #d64545;
+          margin-bottom: 15px;
+        }
+
+        @media(max-width: 650px) {
           .plan-form {
             grid-template-columns: 1fr;
           }
@@ -240,34 +239,24 @@ const ManageMealPlans = () => {
 
         <button
           className="add-plan-btn"
-          onClick={() => setShowForm(!showForm)}
+          onClick={() => {
+            setForm(initialForm);
+            setEditingId(null);
+            setShowForm(!showForm);
+          }}
         >
           + Create New Plan
         </button>
       </div>
 
-      <div className="plan-summary">
-        <div className="summary-card">
-          <h2>{plans.length}</h2>
-          <p>Total Meal Plans</p>
-        </div>
-
-        <div className="summary-card">
-          <h2>{plans.filter(p => p.status === "Active").length}</h2>
-          <p>Active Plans</p>
-        </div>
-
-        <div className="summary-card">
-          <h2>₹{plans.reduce((total, p) => total + p.price, 0)}</h2>
-          <p>Combined Plan Prices</p>
-        </div>
-      </div>
+      {error && <p className="error-message">{error}</p>}
 
       {showForm && (
         <div className="plan-form-container">
-          <h3>Create New Meal Plan</h3>
+          <h3>{editingId ? "Update Meal Plan" : "Create Meal Plan"}</h3>
 
-          <form className="plan-form" onSubmit={addPlan}>
+          <form className="plan-form" onSubmit={handleSubmit}>
+
             <div>
               <label>Plan Name</label>
               <input
@@ -275,7 +264,6 @@ const ManageMealPlans = () => {
                 name="name"
                 value={form.name}
                 onChange={handleChange}
-                placeholder="Enter plan name"
                 required
               />
             </div>
@@ -283,8 +271,8 @@ const ManageMealPlans = () => {
             <div>
               <label>Meal Type</label>
               <select
-                name="type"
-                value={form.type}
+                name="meal_type"
+                value={form.meal_type}
                 onChange={handleChange}
               >
                 <option value="Lunch">Lunch</option>
@@ -298,9 +286,9 @@ const ManageMealPlans = () => {
               <input
                 type="number"
                 name="price"
+                min="1"
                 value={form.price}
                 onChange={handleChange}
-                min="1"
                 required
               />
             </div>
@@ -319,9 +307,10 @@ const ManageMealPlans = () => {
 
             <div>
               <button className="save-plan-btn" type="submit">
-                Save Meal Plan
+                {editingId ? "Update Plan" : "Save Plan"}
               </button>
             </div>
+
           </form>
         </div>
       )}
@@ -329,43 +318,52 @@ const ManageMealPlans = () => {
       <div className="plans-table-container">
         <h3>All Meal Plans</h3>
 
-        <table className="plans-table">
-          <thead>
-            <tr>
-              <th>Plan Name</th>
-              <th>Meal Type</th>
-              <th>Price</th>
-              <th>Duration</th>
-              <th>Status</th>
-              <th>Action</th>
-            </tr>
-          </thead>
-
-          <tbody>
-            {plans.map(plan => (
-              <tr key={plan.id}>
-                <td>{plan.name}</td>
-                <td>{plan.type}</td>
-                <td>₹{plan.price}</td>
-                <td>{plan.duration}</td>
-                <td>
-                  <span className="plan-status">
-                    {plan.status}
-                  </span>
-                </td>
-                <td>
-                  <button
-                    className="delete-plan-btn"
-                    onClick={() => deletePlan(plan.id)}
-                  >
-                    Delete
-                  </button>
-                </td>
+        {loading ? (
+          <p>Loading meal plans...</p>
+        ) : plans.length === 0 ? (
+          <p>No meal plans found. Create your first meal plan.</p>
+        ) : (
+          <table className="plans-table">
+            <thead>
+              <tr>
+                <th>Plan Name</th>
+                <th>Meal Type</th>
+                <th>Price</th>
+                <th>Duration</th>
+                <th>Actions</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+
+            <tbody>
+              {plans.map((plan) => (
+                <tr key={plan.id}>
+                  <td>{plan.name}</td>
+                  <td>{plan.meal_type}</td>
+                  <td>₹{plan.price}</td>
+                  <td>{plan.duration}</td>
+
+                  <td>
+                    <button
+                      className="action-btn edit-btn"
+                      onClick={() => editPlan(plan)}
+                    >
+                      Edit
+                    </button>
+
+                    <button
+                      className="action-btn delete-btn"
+                      onClick={() => deletePlan(plan.id)}
+                    >
+                      Delete
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
       </div>
+
     </div>
   );
 };
