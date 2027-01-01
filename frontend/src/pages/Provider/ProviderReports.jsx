@@ -1,152 +1,141 @@
-import React, { useEffect, useState } from "react";
-import api from "../../services/api";
+import { useState } from "react";
 
 function ProviderReports() {
-    const [report, setReport] = useState(null);
-    const [selectedMonth, setSelectedMonth] = useState(
-        new Date().toISOString().slice(0, 7)
-    );
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState("");
+  const [reportType, setReportType] = useState("Monthly");
+  const [selectedMonth, setSelectedMonth] = useState(
+    new Date().toISOString().slice(0, 7)
+  );
 
-    useEffect(() => {
-        fetchReport();
-    }, [selectedMonth]);
+  return (
+    <div className="min-h-screen bg-[#f7f8f5] p-4 md:p-7">
+      {/* Heading */}
+      <div className="mb-7">
+        <h1 className="text-2xl font-bold text-[#183b32]">
+          Reports & Analytics
+        </h1>
+        <p className="mt-1 text-sm text-gray-500">
+          Review meal activity, student subscriptions and payment performance.
+        </p>
+      </div>
 
-    const fetchReport = async () => {
-        try {
-            setLoading(true);
-            setError("");
+      {/* Report Filters */}
+      <div className="mb-7 flex flex-col gap-4 rounded-xl border border-gray-100 bg-white p-5 shadow-sm sm:flex-row sm:items-end">
+        <div className="flex-1">
+          <label className="mb-1 block text-sm font-medium text-gray-600">
+            Report Type
+          </label>
 
-            const response = await api.get(
-                `/reports/provider/?month=${selectedMonth}`
-            );
-
-            setReport(response.data);
-        } catch (err) {
-            setError(
-                err.response?.data?.detail ||
-                "Unable to load provider reports."
-            );
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const formatAmount = (amount) => {
-        return `₹${Number(amount || 0).toFixed(2)}`;
-    };
-
-    return (
-        <div style={styles.container}>
-            <h2>Provider Reports</h2>
-            <p>View your monthly business and meal performance.</p>
-
-            <div style={styles.filter}>
-                <label>Select Month: </label>
-
-                <input
-                    type="month"
-                    value={selectedMonth}
-                    onChange={(e) => setSelectedMonth(e.target.value)}
-                    style={styles.input}
-                />
-            </div>
-
-            {loading && <p>Loading reports...</p>}
-
-            {error && <p style={styles.error}>{error}</p>}
-
-            {!loading && !error && report && (
-                <>
-                    <div style={styles.cards}>
-                        <div style={styles.card}>
-                            <h3>Total Students</h3>
-                            <p>{report.total_students ?? 0}</p>
-                        </div>
-
-                        <div style={styles.card}>
-                            <h3>Total Meals</h3>
-                            <p>{report.total_meals ?? 0}</p>
-                        </div>
-
-                        <div style={styles.card}>
-                            <h3>Total Revenue</h3>
-                            <p>{formatAmount(report.total_revenue)}</p>
-                        </div>
-
-                        <div style={styles.card}>
-                            <h3>Pending Payments</h3>
-                            <p>{formatAmount(report.pending_payments)}</p>
-                        </div>
-                    </div>
-
-                    <div style={styles.details}>
-                        <h3>Monthly Summary</h3>
-
-                        <p>
-                            <strong>Lunch Meals:</strong>{" "}
-                            {report.lunch_meals ?? 0}
-                        </p>
-
-                        <p>
-                            <strong>Dinner Meals:</strong>{" "}
-                            {report.dinner_meals ?? 0}
-                        </p>
-
-                        <p>
-                            <strong>Paid Amount:</strong>{" "}
-                            {formatAmount(report.paid_amount)}
-                        </p>
-
-                        <p>
-                            <strong>Unpaid Amount:</strong>{" "}
-                            {formatAmount(report.unpaid_amount)}
-                        </p>
-                    </div>
-                </>
-            )}
-
-            {!loading && !error && !report && (
-                <p>No report data available for this month.</p>
-            )}
+          <select
+            value={reportType}
+            onChange={(e) => setReportType(e.target.value)}
+            className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-[#285c49]"
+          >
+            <option value="Monthly">Monthly Report</option>
+            <option value="Weekly">Weekly Report</option>
+            <option value="Daily">Daily Report</option>
+          </select>
         </div>
-    );
-}
 
-const styles = {
-    container: {
-        padding: "25px",
-        fontFamily: "Arial, sans-serif"
-    },
-    filter: {
-        margin: "20px 0"
-    },
-    input: {
-        padding: "8px",
-        marginLeft: "10px"
-    },
-    cards: {
-        display: "grid",
-        gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))",
-        gap: "15px",
-        marginTop: "20px"
-    },
-    card: {
-        padding: "20px",
-        backgroundColor: "#f1f5f9",
-        borderRadius: "8px",
-        border: "1px solid #ddd"
-    },
-    details: {
-        marginTop: "25px",
-        padding: "20px",
-        border: "1px solid #ddd",
-        borderRadius: "8px"
-    },
-    error: {
-        color: "red"
-    }
-};
+        <div className="flex-1">
+          <label className="mb-1 block text-sm font-medium text-gray-600">
+            Select Month
+          </label>
+
+          <input
+            type="month"
+            value={selectedMonth}
+            onChange={(e) => setSelectedMonth(e.target.value)}
+            className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-[#285c49]"
+          />
+        </div>
+
+        <button
+          type="button"
+          disabled
+          title="Available after report backend integration"
+          className="cursor-not-allowed rounded-lg bg-gray-300 px-5 py-2.5 text-sm font-medium text-gray-600"
+        >
+          Export Report
+        </button>
+      </div>
+
+      {/* Overview Cards */}
+      <div className="mb-7 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {[
+          { title: "Total Students", value: "—" },
+          { title: "Meals Served", value: "—" },
+          { title: "Total Revenue", value: "—" },
+          { title: "Pending Payments", value: "—" },
+        ].map((item) => (
+          <div
+            key={item.title}
+            className="rounded-xl border border-gray-100 bg-white p-5 shadow-sm"
+          >
+            <p className="text-sm text-gray-500">{item.title}</p>
+            <h2 className="mt-3 text-2xl font-bold text-[#183b32]">
+              {item.value}
+            </h2>
+          </div>
+        ))}
+      </div>
+
+      {/* Charts Area */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+        <div className="rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
+          <h2 className="font-semibold text-[#183b32]">
+            Meal Statistics
+          </h2>
+
+          <p className="mt-1 text-sm text-gray-500">
+            Meal preparation and consumption overview.
+          </p>
+
+          <div className="flex min-h-[230px] flex-col items-center justify-center text-center">
+            <div className="mb-3 text-3xl">📊</div>
+            <p className="font-medium text-gray-600">
+              No meal statistics available
+            </p>
+            <p className="mt-1 text-sm text-gray-400">
+              Report data will appear here after backend integration.
+            </p>
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-gray-100 bg-white p-5 shadow-sm">
+          <h2 className="font-semibold text-[#183b32]">
+            Revenue Overview
+          </h2>
+
+          <p className="mt-1 text-sm text-gray-500">
+            Monthly payment and revenue performance.
+          </p>
+
+          <div className="flex min-h-[230px] flex-col items-center justify-center text-center">
+            <div className="mb-3 text-3xl">💰</div>
+            <p className="font-medium text-gray-600">
+              No revenue data available
+            </p>
+            <p className="mt-1 text-sm text-gray-400">
+              Revenue analytics will appear here after backend integration.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Report Information */}
+      <div className="mt-6 rounded-xl border border-[#dce9df] bg-[#edf4ee] p-5">
+        <h3 className="font-semibold text-[#183b32]">
+          Report Information
+        </h3>
+
+        <p className="mt-2 text-sm leading-6 text-gray-600">
+          Selected report: {reportType} | Period: {selectedMonth}.
+          Actual report calculations, charts and exports will be enabled
+          when the reporting APIs are connected.
+        </p>
+      </div>
+    </div>
+  );
+}
 
 export default ProviderReports;
