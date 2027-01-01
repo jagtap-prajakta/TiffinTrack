@@ -1,160 +1,104 @@
-import React, { useEffect, useState } from "react";
-import api from "../../services/api";
+import { useState } from "react";
 
 function ProviderNotifications() {
-    const [notifications, setNotifications] = useState([]);
-    const [loading, setLoading] = useState(false);
-    const [error, setError] = useState("");
+  const [activeFilter, setActiveFilter] = useState("All");
 
-    useEffect(() => {
-        fetchNotifications();
-    }, []);
+  const filters = ["All", "Unread", "Read"];
 
-    const fetchNotifications = async () => {
-        try {
-            setLoading(true);
-            setError("");
+  return (
+    <div className="min-h-screen bg-[#f7f8f5] p-4 md:p-7">
+      {/* Heading */}
+      <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <h1 className="text-2xl font-bold text-[#183b32]">
+            Notifications
+          </h1>
 
-            const response = await api.get(
-                "/notifications/provider/"
-            );
-
-            const data = response.data;
-
-            setNotifications(
-                Array.isArray(data) ? data : data.results || []
-            );
-        } catch (err) {
-            setError(
-                err.response?.data?.detail ||
-                "Unable to load notifications."
-            );
-        } finally {
-            setLoading(false);
-        }
-    };
-
-    const markAsRead = async (id) => {
-        try {
-            await api.patch(
-                `/notifications/${id}/`,
-                { is_read: true }
-            );
-
-            setNotifications((previous) =>
-                previous.map((notification) =>
-                    notification.id === id
-                        ? { ...notification, is_read: true }
-                        : notification
-                )
-            );
-        } catch (err) {
-            setError(
-                err.response?.data?.detail ||
-                "Unable to update notification."
-            );
-        }
-    };
-
-    return (
-        <div style={styles.container}>
-            <h2>Notifications</h2>
-            <p>Stay updated with your tiffin service activities.</p>
-
-            {loading && <p>Loading notifications...</p>}
-
-            {error && <p style={styles.error}>{error}</p>}
-
-            {!loading && !error && (
-                <div style={styles.list}>
-                    {notifications.length > 0 ? (
-                        notifications.map((notification) => (
-                            <div
-                                key={notification.id}
-                                style={{
-                                    ...styles.card,
-                                    backgroundColor: notification.is_read
-                                        ? "#ffffff"
-                                        : "#eff6ff"
-                                }}
-                            >
-                                <div style={styles.cardHeader}>
-                                    <h3>{notification.title}</h3>
-
-                                    {!notification.is_read && (
-                                        <span style={styles.unread}>
-                                            New
-                                        </span>
-                                    )}
-                                </div>
-
-                                <p>{notification.message}</p>
-
-                                <small>
-                                    {notification.created_at
-                                        ? new Date(
-                                              notification.created_at
-                                          ).toLocaleString()
-                                        : ""}
-                                </small>
-
-                                {!notification.is_read && (
-                                    <button
-                                        onClick={() =>
-                                            markAsRead(notification.id)
-                                        }
-                                        style={styles.button}
-                                    >
-                                        Mark as Read
-                                    </button>
-                                )}
-                            </div>
-                        ))
-                    ) : (
-                        <p>No notifications available.</p>
-                    )}
-                </div>
-            )}
+          <p className="mt-1 text-sm text-gray-500">
+            Stay updated with your tiffin service activities.
+          </p>
         </div>
-    );
-}
 
-const styles = {
-    container: {
-        padding: "25px",
-        fontFamily: "Arial, sans-serif"
-    },
-    list: {
-        marginTop: "20px"
-    },
-    card: {
-        padding: "18px",
-        marginBottom: "15px",
-        border: "1px solid #ddd",
-        borderRadius: "8px"
-    },
-    cardHeader: {
-        display: "flex",
-        justifyContent: "space-between",
-        alignItems: "center"
-    },
-    unread: {
-        color: "#2563eb",
-        fontWeight: "bold"
-    },
-    button: {
-        display: "block",
-        marginTop: "12px",
-        padding: "8px 12px",
-        backgroundColor: "#2563eb",
-        color: "white",
-        border: "none",
-        borderRadius: "5px",
-        cursor: "pointer"
-    },
-    error: {
-        color: "darkred"
-    }
-};
+        <button
+          type="button"
+          disabled
+          title="Available after notification backend integration"
+          className="cursor-not-allowed rounded-lg bg-gray-300 px-5 py-2.5 text-sm font-medium text-gray-600"
+        >
+          Mark All as Read
+        </button>
+      </div>
+
+      {/* Summary Cards */}
+      <div className="mb-7 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        {[
+          { title: "Total Notifications", value: "—" },
+          { title: "Unread Notifications", value: "—" },
+          { title: "Read Notifications", value: "—" },
+        ].map((item) => (
+          <div
+            key={item.title}
+            className="rounded-xl border border-gray-100 bg-white p-5 shadow-sm"
+          >
+            <p className="text-sm text-gray-500">{item.title}</p>
+
+            <h2 className="mt-3 text-2xl font-bold text-[#183b32]">
+              {item.value}
+            </h2>
+          </div>
+        ))}
+      </div>
+
+      {/* Notification List */}
+      <div className="rounded-xl border border-gray-100 bg-white p-5 shadow-sm md:p-6">
+        <div className="mb-5 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+          <div>
+            <h2 className="text-lg font-semibold text-[#183b32]">
+              Recent Notifications
+            </h2>
+
+            <p className="mt-1 text-sm text-gray-500">
+              View your latest updates and alerts.
+            </p>
+          </div>
+
+          {/* Filters */}
+          <div className="flex flex-wrap gap-2">
+            {filters.map((filter) => (
+              <button
+                key={filter}
+                onClick={() => setActiveFilter(filter)}
+                className={`rounded-lg px-4 py-2 text-sm font-medium transition ${
+                  activeFilter === filter
+                    ? "bg-[#285c49] text-white"
+                    : "border border-gray-200 text-gray-600 hover:bg-gray-50"
+                }`}
+              >
+                {filter}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Empty State */}
+        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-gray-200 px-5 py-14 text-center">
+          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#edf3ef] text-2xl">
+            🔔
+          </div>
+
+          <h3 className="font-semibold text-gray-700">
+            No notifications available
+          </h3>
+
+          <p className="mt-2 max-w-md text-sm text-gray-500">
+            You don't have any notifications to display right now.
+            New updates will appear here when notification services
+            are connected.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default ProviderNotifications;
