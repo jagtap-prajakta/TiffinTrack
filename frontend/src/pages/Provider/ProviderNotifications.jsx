@@ -153,7 +153,7 @@ const styles = {
         cursor: "pointer"
     },
     error: {
-        color: "red"
+        color: "darkred"
     }
 };
 
