@@ -1,0 +1,16 @@
+
+/* Basic page styling */
+* {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  min-width: 320px;
+  background-color: #ffffff;
+}
+
+/* Remove default button font differences */
+button {
+  font-family: inherit;
+}

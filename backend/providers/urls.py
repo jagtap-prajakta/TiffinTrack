@@ -1,7 +1,7 @@
 
 from django.urls import path
 
-from .views import ProviderListView, ProviderApprovalView, ProviderProfileView
+from .views import ProviderListView, ProviderApprovalView
 
 
 urlpatterns = [
@@ -16,10 +16,4 @@ urlpatterns = [
         ProviderApprovalView.as_view(),
         name='provider_approval'
     ),
-
-    path(
-    'provider/profile/',
-    ProviderProfileView.as_view(),
-    name='provider_profile'
-),
 ]

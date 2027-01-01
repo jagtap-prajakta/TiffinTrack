@@ -1,7 +1,6 @@
 
 from django.db import models
 from django.conf import settings
-from datetime import time
 
 
 class Provider(models.Model):
@@ -20,6 +19,8 @@ class Provider(models.Model):
 
     business_name = models.CharField(max_length=150)
 
+    phone = models.CharField(max_length=15)
+
     address = models.TextField()
 
     area = models.CharField(max_length=100)
@@ -33,11 +34,6 @@ class Provider(models.Model):
     )
 
     rejection_reason = models.TextField(blank=True)
-
-    # Last time to request a normal meal skip
-    skip_cutoff_time = models.TimeField(
-        default=time(20, 0)
-    )
 
     created_at = models.DateTimeField(auto_now_add=True)
 
