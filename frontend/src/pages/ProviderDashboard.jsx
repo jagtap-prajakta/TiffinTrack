@@ -1,0 +1,1212 @@
+
+import { useEffect, useState } from 'react'
+import { apiRequest } from '../services/api'
+import LogoutButton from '../components/LogoutButton'
+import Logo from '../components/Logo'
+import './ProviderDashboard.css'
+
+function ProviderDashboard() {
+
+  const token = localStorage.getItem('accessToken')
+
+  const [profile, setProfile] = useState(null)
+  const [meals, setMeals] = useState([])
+  const [plans, setPlans] = useState([])
+  const [dailyMenus, setDailyMenus] = useState([])
+  const [holidays, setHolidays] = useState([])
+  const [requests, setRequests] = useState([])
+  const [bills, setBills] = useState([])
+
+  const [activeSection, setActiveSection] = useState('Dashboard')
+  const [loading, setLoading] = useState(true)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
+
+  const [holidayDate, setHolidayDate] = useState('')
+
+  const [editingMenuId, setEditingMenuId] = useState(null)
+  const [editingPlanId, setEditingPlanId] = useState(null)
+
+  const emptyMenu = {
+    date: '',
+    breakfast_available: true,
+    breakfast_menu: '',
+    lunch_available: true,
+    lunch_menu: '',
+    dinner_available: true,
+    dinner_menu: ''
+  }
+
+  const [menuForm, setMenuForm] = useState(emptyMenu)
+
+  const emptyPlan = {
+    name: '',
+    description: '',
+    duration_type: 'Monthly',
+    price: '',
+    breakfast_price: '0',
+    lunch_price: '0',
+    dinner_price: '0',
+    includes_breakfast: true,
+    includes_lunch: true,
+    includes_dinner: true,
+    is_active: true
+  }
+
+  const [planForm, setPlanForm] = useState(emptyPlan)
+
+  const [profileForm, setProfileForm] = useState({
+    business_name: '',
+    phone: '',
+    address: '',
+    area: '',
+    description: ''
+  })
+
+  // Load dashboard data
+  useEffect(() => {
+
+    async function loadDashboard() {
+
+      try {
+        setLoading(true)
+        setError('')
+
+        const profileData = await apiRequest(
+          '/provider/profile/',
+          'GET',
+          null,
+          token
+        )
+
+        setProfile(profileData)
+
+        setProfileForm({
+          business_name: profileData.business_name || '',
+          phone: profileData.phone || '',
+          address: profileData.address || '',
+          area: profileData.area || '',
+          description: profileData.description || ''
+        })
+
+        if (profileData.approval_status === 'Approved') {
+
+          const mealData = await apiRequest(
+            '/provider/meals/',
+            'GET',
+            null,
+            token
+          )
+
+          const planData = await apiRequest(
+            '/provider/meal-plans/',
+            'GET',
+            null,
+            token
+          )
+
+          const dailyMenuData = await apiRequest(
+            '/provider/daily-menus/',
+            'GET',
+            null,
+            token
+          )
+
+          const holidayData = await apiRequest(
+            '/provider/holidays/',
+            'GET',
+            null,
+            token
+          )
+
+          const requestData = await apiRequest(
+            '/provider/cancellation-requests/',
+            'GET',
+            null,
+            token
+          )
+
+          const billData = await apiRequest(
+            '/provider/bills/',
+            'GET',
+            null,
+            token
+          )
+
+          setMeals(mealData)
+          setPlans(planData)
+          setDailyMenus(dailyMenuData)
+          setHolidays(holidayData)
+          setRequests(requestData)
+          setBills(billData)
+        }
+
+      } catch (err) {
+        setError(err.message || 'Unable to load dashboard.')
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    loadDashboard()
+
+  }, [token])
+
+  // Dashboard calculations
+  const servedMeals = meals.filter(
+    meal => meal.status === 'Served'
+  ).length
+
+  const scheduledMeals = meals.filter(
+    meal => meal.status === 'Scheduled'
+  ).length
+
+  const pendingRequests = requests.filter(
+    request => request.status === 'Pending'
+  ).length
+
+  const totalPending = bills.reduce(
+    (total, bill) => total + Number(bill.remaining_amount),
+    0
+  )
+
+  // Profile form changes
+  function handleProfileChange(event) {
+    const { name, value } = event.target
+
+    setProfileForm({
+      ...profileForm,
+      [name]: value
+    })
+  }
+
+  // Save business profile
+  async function handleProfileSave(event) {
+    event.preventDefault()
+
+    try {
+      setSaving(true)
+      setError('')
+      setSuccess('')
+
+      const updatedProfile = await apiRequest(
+        '/provider/profile/',
+        'PATCH',
+        profileForm,
+        token
+      )
+
+      setProfile(updatedProfile)
+      setSuccess('Business profile updated successfully.')
+
+    } catch (err) {
+      setError(err.message || 'Unable to update profile.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  // Change section
+  function changeSection(section) {
+    setActiveSection(section)
+    setError('')
+    setSuccess('')
+  }
+
+  // Meal plan form changes
+  function handlePlanChange(event) {
+    const { name, value, type, checked } = event.target
+
+    setPlanForm({
+      ...planForm,
+      [name]: type === 'checkbox' ? checked : value
+    })
+  }
+
+  // Clear meal plan form
+  function resetPlanForm() {
+    setPlanForm(emptyPlan)
+    setEditingPlanId(null)
+  }
+
+  // Load selected plan for editing
+  function handleEditPlan(plan) {
+    setPlanForm({
+      name: plan.name || '',
+      description: plan.description || '',
+      duration_type: plan.duration_type || 'Monthly',
+      price: plan.price ?? '',
+      breakfast_price: plan.breakfast_price ?? '0',
+      lunch_price: plan.lunch_price ?? '0',
+      dinner_price: plan.dinner_price ?? '0',
+      includes_breakfast: plan.includes_breakfast,
+      includes_lunch: plan.includes_lunch,
+      includes_dinner: plan.includes_dinner,
+      is_active: plan.is_active
+    })
+
+    setEditingPlanId(plan.id)
+    setError('')
+    setSuccess('')
+  }
+
+  // Add or update meal plan
+  async function handlePlanSave(event) {
+    event.preventDefault()
+
+    try {
+      setSaving(true)
+      setError('')
+      setSuccess('')
+
+      const planData = {
+        ...planForm,
+        price: Number(planForm.price),
+        breakfast_price: Number(planForm.breakfast_price),
+        lunch_price: Number(planForm.lunch_price),
+        dinner_price: Number(planForm.dinner_price)
+      }
+
+      if (editingPlanId) {
+
+        await apiRequest(
+          `/provider/meal-plans/${editingPlanId}/`,
+          'PATCH',
+          planData,
+          token
+        )
+
+        setSuccess('Meal plan updated successfully.')
+
+      } else {
+
+        await apiRequest(
+          '/provider/meal-plans/',
+          'POST',
+          planData,
+          token
+        )
+
+        setSuccess('Meal plan added successfully.')
+      }
+
+      const updatedPlans = await apiRequest(
+        '/provider/meal-plans/',
+        'GET',
+        null,
+        token
+      )
+
+      setPlans(updatedPlans)
+      resetPlanForm()
+
+    } catch (err) {
+      setError(err.message || 'Unable to save meal plan.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  // Activate or deactivate a plan
+  async function handlePlanStatus(plan) {
+
+    try {
+      setError('')
+      setSuccess('')
+
+      await apiRequest(
+        `/provider/meal-plans/${plan.id}/`,
+        'PATCH',
+        { is_active: !plan.is_active },
+        token
+      )
+
+      const updatedPlans = await apiRequest(
+        '/provider/meal-plans/',
+        'GET',
+        null,
+        token
+      )
+
+      setPlans(updatedPlans)
+      setSuccess('Meal plan status updated.')
+
+    } catch (err) {
+      setError(err.message || 'Unable to update plan status.')
+    }
+  }
+
+  // Handle daily menu form changes
+  function handleMenuChange(event) {
+    const { name, value, type, checked } = event.target
+
+    setMenuForm({
+      ...menuForm,
+      [name]: type === 'checkbox' ? checked : value
+    })
+  }
+
+  // Clear daily menu form
+  function resetMenuForm() {
+    setMenuForm(emptyMenu)
+    setEditingMenuId(null)
+  }
+
+  // Load menu for editing
+  function handleEditMenu(menu) {
+    setMenuForm({
+      date: menu.date,
+      breakfast_available: menu.breakfast_available,
+      breakfast_menu: menu.breakfast_menu || '',
+      lunch_available: menu.lunch_available,
+      lunch_menu: menu.lunch_menu || '',
+      dinner_available: menu.dinner_available,
+      dinner_menu: menu.dinner_menu || ''
+    })
+
+    setEditingMenuId(menu.id)
+    setError('')
+    setSuccess('')
+  }
+
+  // Add or update daily menu
+  async function handleMenuSave(event) {
+    event.preventDefault()
+
+    try {
+      setSaving(true)
+      setError('')
+      setSuccess('')
+
+      if (editingMenuId) {
+
+        await apiRequest(
+          `/provider/daily-menus/${editingMenuId}/`,
+          'PATCH',
+          menuForm,
+          token
+        )
+
+        setSuccess('Daily menu updated successfully.')
+
+      } else {
+
+        await apiRequest(
+          '/provider/daily-menus/',
+          'POST',
+          menuForm,
+          token
+        )
+
+        setSuccess('Daily menu added successfully.')
+      }
+
+      const updatedMenus = await apiRequest(
+        '/provider/daily-menus/',
+        'GET',
+        null,
+        token
+      )
+
+      setDailyMenus(updatedMenus)
+      resetMenuForm()
+
+    } catch (err) {
+      setError(err.message || 'Unable to save daily menu.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  // Delete daily menu
+  async function handleDeleteMenu(id) {
+
+    const confirmed = window.confirm(
+      'Are you sure you want to delete this daily menu?'
+    )
+
+    if (!confirmed) return
+
+    try {
+      setError('')
+      setSuccess('')
+
+      await apiRequest(
+        `/provider/daily-menus/${id}/`,
+        'DELETE',
+        null,
+        token
+      )
+
+      const updatedMenus = await apiRequest(
+        '/provider/daily-menus/',
+        'GET',
+        null,
+        token
+      )
+
+      setDailyMenus(updatedMenus)
+      setSuccess('Daily menu deleted successfully.')
+
+    } catch (err) {
+      setError(err.message || 'Unable to delete daily menu.')
+    }
+  }
+
+  // Add a provider holiday
+  async function handleAddHoliday(event) {
+    event.preventDefault()
+
+    try {
+      setSaving(true)
+      setError('')
+      setSuccess('')
+
+      await apiRequest(
+        '/provider/holidays/',
+        'POST',
+        { date: holidayDate },
+        token
+      )
+
+      const updatedHolidays = await apiRequest(
+        '/provider/holidays/',
+        'GET',
+        null,
+        token
+      )
+
+      setHolidays(updatedHolidays)
+      setHolidayDate('')
+      setSuccess('Holiday added successfully.')
+
+    } catch (err) {
+      setError(err.message || 'Unable to add holiday.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  // Delete a provider holiday
+  async function handleDeleteHoliday(id) {
+
+    const confirmed = window.confirm(
+      'Are you sure you want to delete this holiday?'
+    )
+
+    if (!confirmed) return
+
+    try {
+      setError('')
+      setSuccess('')
+
+      await apiRequest(
+        `/provider/holidays/${id}/`,
+        'DELETE',
+        null,
+        token
+      )
+
+      const updatedHolidays = await apiRequest(
+        '/provider/holidays/',
+        'GET',
+        null,
+        token
+      )
+
+      setHolidays(updatedHolidays)
+      setSuccess('Holiday deleted successfully.')
+
+    } catch (err) {
+      setError(err.message || 'Unable to delete holiday.')
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="provider-loading">
+        Loading dashboard...
+      </div>
+    )
+  }
+
+  return (
+    <div className="provider-dashboard">
+
+      {/* Sidebar */}
+      <aside className="provider-sidebar">
+
+        <Logo />
+
+        <h3>Provider Panel</h3>
+
+        <nav>
+
+          {[
+            'Dashboard',
+            'Business Profile',
+            'Meal Plans',
+            'Daily Menus',
+            'Holidays'
+          ].map(section => (
+            <button
+              key={section}
+              className={activeSection === section ? 'active' : ''}
+              onClick={() => changeSection(section)}
+            >
+              {section}
+            </button>
+          ))}
+
+        </nav>
+
+        <div className="provider-sidebar-bottom">
+          <LogoutButton />
+        </div>
+
+      </aside>
+
+      {/* Main content */}
+      <main className="provider-main">
+
+        <header className="provider-header">
+          <div>
+            <h1>{activeSection}</h1>
+            <p>Manage your tiffin service in one place.</p>
+          </div>
+        </header>
+
+        {error && (
+          <p className="provider-error">{error}</p>
+        )}
+
+        {success && (
+          <p className="provider-success">{success}</p>
+        )}
+
+        {profile && (
+          <section className="provider-welcome">
+            <div>
+              <h2>Welcome, {profile.business_name}</h2>
+              <p>{profile.area}</p>
+            </div>
+
+            <span className={`provider-status ${profile.approval_status.toLowerCase()}`}>
+              {profile.approval_status}
+            </span>
+          </section>
+        )}
+
+        {profile?.approval_status === 'Pending' && (
+          <section className="provider-notice">
+            <h3>Application Under Review</h3>
+            <p>
+              Your account is waiting for admin approval.
+              Management features will be available after approval.
+            </p>
+          </section>
+        )}
+
+        {profile?.approval_status === 'Rejected' && (
+          <section className="provider-notice">
+            <h3>Application Rejected</h3>
+            <p>
+              {profile.rejection_reason || 'Please contact the administrator.'}
+            </p>
+          </section>
+        )}
+
+        {/* Dashboard */}
+        {activeSection === 'Dashboard' && profile?.approval_status === 'Approved' && (
+          <>
+
+            <section className="provider-stats">
+
+              <div className="provider-stat-card">
+                <h3>{plans.length}</h3>
+                <p>Meal Plans</p>
+              </div>
+
+              <div className="provider-stat-card">
+                <h3>{meals.length}</h3>
+                <p>Total Meal Records</p>
+              </div>
+
+              <div className="provider-stat-card">
+                <h3>{scheduledMeals}</h3>
+                <p>Scheduled Meals</p>
+              </div>
+
+              <div className="provider-stat-card">
+                <h3>{servedMeals}</h3>
+                <p>Meals Served</p>
+              </div>
+
+              <div className="provider-stat-card">
+                <h3>{pendingRequests}</h3>
+                <p>Pending Requests</p>
+              </div>
+
+              <div className="provider-stat-card">
+                <h3>₹{totalPending.toFixed(2)}</h3>
+                <p>Pending Payments</p>
+              </div>
+
+            </section>
+
+            <section className="provider-dashboard-info">
+              <h2>Business Information</h2>
+              <p><strong>Business:</strong> {profile.business_name}</p>
+              <p><strong>Email:</strong> {profile.email}</p>
+              <p><strong>Phone:</strong> {profile.phone}</p>
+              <p><strong>Address:</strong> {profile.address}</p>
+              <p><strong>Area:</strong> {profile.area}</p>
+            </section>
+
+            <section className="provider-dashboard-info">
+              <h2>Quick Overview</h2>
+              <p>
+                You currently have {plans.length} meal plans,
+                {pendingRequests} pending cancellation requests
+                and {bills.length} generated bills.
+              </p>
+            </section>
+
+          </>
+        )}
+
+        {/* Business Profile */}
+        {activeSection === 'Business Profile' && profile && (
+          <section className="provider-profile-section">
+
+            <h2>Business Profile</h2>
+            <p>View and update your tiffin service information.</p>
+
+            <form onSubmit={handleProfileSave}>
+
+              <div className="provider-form-group">
+                <label>Business Name</label>
+                <input
+                  name="business_name"
+                  value={profileForm.business_name}
+                  onChange={handleProfileChange}
+                  required
+                />
+              </div>
+
+              <div className="provider-form-group">
+                <label>Phone Number</label>
+                <input
+                  name="phone"
+                  value={profileForm.phone}
+                  onChange={handleProfileChange}
+                  required
+                />
+              </div>
+
+              <div className="provider-form-group">
+                <label>Business Address</label>
+                <textarea
+                  name="address"
+                  value={profileForm.address}
+                  onChange={handleProfileChange}
+                  required
+                />
+              </div>
+
+              <div className="provider-form-group">
+                <label>Area</label>
+                <input
+                  name="area"
+                  value={profileForm.area}
+                  onChange={handleProfileChange}
+                  required
+                />
+              </div>
+
+              <div className="provider-form-group">
+                <label>Description</label>
+                <textarea
+                  name="description"
+                  value={profileForm.description}
+                  onChange={handleProfileChange}
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="provider-save-button"
+                disabled={saving}
+              >
+                {saving ? 'Saving...' : 'Save Changes'}
+              </button>
+
+            </form>
+
+          </section>
+        )}
+
+        {/* Meal Plans */}
+        {activeSection === 'Meal Plans' && profile?.approval_status === 'Approved' && (
+          <section className="provider-profile-section">
+
+            <h2>
+              {editingPlanId ? 'Edit Meal Plan' : 'Add New Meal Plan'}
+            </h2>
+
+            <form onSubmit={handlePlanSave}>
+
+              <div className="provider-form-group">
+                <label>Plan Name</label>
+                <input
+                  name="name"
+                  value={planForm.name}
+                  onChange={handlePlanChange}
+                  required
+                />
+              </div>
+
+              <div className="provider-form-group">
+                <label>Description</label>
+                <textarea
+                  name="description"
+                  value={planForm.description}
+                  onChange={handlePlanChange}
+                />
+              </div>
+
+              <div className="provider-form-group">
+                <label>Duration</label>
+                <select
+                  name="duration_type"
+                  value={planForm.duration_type}
+                  onChange={handlePlanChange}
+                >
+                  <option value="Daily">Daily</option>
+                  <option value="Weekly">Weekly</option>
+                  <option value="Monthly">Monthly</option>
+                </select>
+              </div>
+
+              <div className="provider-form-group">
+                <label>Overall Plan Price (₹)</label>
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  name="price"
+                  value={planForm.price}
+                  onChange={handlePlanChange}
+                  required
+                />
+              </div>
+
+              <h3>Included Meals and Prices</h3>
+
+              <div className="provider-meal-option">
+                <label>
+                  <input
+                    type="checkbox"
+                    name="includes_breakfast"
+                    checked={planForm.includes_breakfast}
+                    onChange={handlePlanChange}
+                  />
+                  Breakfast
+                </label>
+
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  name="breakfast_price"
+                  value={planForm.breakfast_price}
+                  onChange={handlePlanChange}
+                  placeholder="Breakfast price"
+                />
+              </div>
+
+              <div className="provider-meal-option">
+                <label>
+                  <input
+                    type="checkbox"
+                    name="includes_lunch"
+                    checked={planForm.includes_lunch}
+                    onChange={handlePlanChange}
+                  />
+                  Lunch
+                </label>
+
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  name="lunch_price"
+                  value={planForm.lunch_price}
+                  onChange={handlePlanChange}
+                  placeholder="Lunch price"
+                />
+              </div>
+
+              <div className="provider-meal-option">
+                <label>
+                  <input
+                    type="checkbox"
+                    name="includes_dinner"
+                    checked={planForm.includes_dinner}
+                    onChange={handlePlanChange}
+                  />
+                  Dinner
+                </label>
+
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  name="dinner_price"
+                  value={planForm.dinner_price}
+                  onChange={handlePlanChange}
+                  placeholder="Dinner price"
+                />
+              </div>
+
+              <div className="provider-form-group">
+                <label>
+                  <input
+                    type="checkbox"
+                    name="is_active"
+                    checked={planForm.is_active}
+                    onChange={handlePlanChange}
+                  />
+                  {' '}Plan is active
+                </label>
+              </div>
+
+              <button
+                type="submit"
+                className="provider-save-button"
+                disabled={saving}
+              >
+                {saving ? 'Saving...' : editingPlanId ? 'Update Plan' : 'Add Plan'}
+              </button>
+
+              {editingPlanId && (
+                <button
+                  type="button"
+                  className="provider-cancel-button"
+                  onClick={resetPlanForm}
+                >
+                  Cancel Editing
+                </button>
+              )}
+
+            </form>
+
+            <hr />
+
+            <h2>Existing Meal Plans</h2>
+
+            {plans.length === 0 ? (
+              <p>No meal plans added yet.</p>
+            ) : (
+
+              plans.map(plan => (
+                <div className="provider-plan-card" key={plan.id}>
+
+                  <div>
+                    <h3>{plan.name}</h3>
+                    <p>{plan.description}</p>
+                    <p><strong>Duration:</strong> {plan.duration_type}</p>
+                    <p><strong>Overall Price:</strong> ₹{plan.price}</p>
+
+                    <p>
+                      <strong>Meals:</strong>{' '}
+                      {[
+                        plan.includes_breakfast && 'Breakfast',
+                        plan.includes_lunch && 'Lunch',
+                        plan.includes_dinner && 'Dinner'
+                      ].filter(Boolean).join(', ')}
+                    </p>
+
+                    <p>
+                      <strong>Status:</strong>{' '}
+                      {plan.is_active ? 'Active' : 'Inactive'}
+                    </p>
+                  </div>
+
+                  <div className="provider-plan-actions">
+
+                    <button
+                      type="button"
+                      onClick={() => handleEditPlan(plan)}
+                    >
+                      Edit
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handlePlanStatus(plan)}
+                    >
+                      {plan.is_active ? 'Deactivate' : 'Activate'}
+                    </button>
+
+                  </div>
+
+                </div>
+              ))
+
+            )}
+
+          </section>
+        )}
+
+        {/* Daily Menus */}
+        {activeSection === 'Daily Menus' && profile?.approval_status === 'Approved' && (
+          <section className="provider-profile-section">
+
+            <h2>
+              {editingMenuId ? 'Edit Daily Menu' : 'Add Daily Menu'}
+            </h2>
+
+            <form onSubmit={handleMenuSave}>
+
+              <div className="provider-form-group">
+                <label>Select Date</label>
+                <input
+                  type="date"
+                  name="date"
+                  value={menuForm.date}
+                  onChange={handleMenuChange}
+                  min={new Date().toLocaleDateString('en-CA')}
+                  required
+                />
+              </div>
+
+              <h3>Breakfast</h3>
+
+              <div className="provider-meal-option">
+                <label>
+                  <input
+                    type="checkbox"
+                    name="breakfast_available"
+                    checked={menuForm.breakfast_available}
+                    onChange={handleMenuChange}
+                  />
+                  Breakfast Available
+                </label>
+              </div>
+
+              <div className="provider-form-group">
+                <label>Breakfast Menu</label>
+                <textarea
+                  name="breakfast_menu"
+                  value={menuForm.breakfast_menu}
+                  onChange={handleMenuChange}
+                  placeholder="Example: Poha, tea"
+                  disabled={!menuForm.breakfast_available}
+                />
+              </div>
+
+              <h3>Lunch</h3>
+
+              <div className="provider-meal-option">
+                <label>
+                  <input
+                    type="checkbox"
+                    name="lunch_available"
+                    checked={menuForm.lunch_available}
+                    onChange={handleMenuChange}
+                  />
+                  Lunch Available
+                </label>
+              </div>
+
+              <div className="provider-form-group">
+                <label>Lunch Menu</label>
+                <textarea
+                  name="lunch_menu"
+                  value={menuForm.lunch_menu}
+                  onChange={handleMenuChange}
+                  placeholder="Example: Chapati, rice, dal"
+                  disabled={!menuForm.lunch_available}
+                />
+              </div>
+
+              <h3>Dinner</h3>
+
+              <div className="provider-meal-option">
+                <label>
+                  <input
+                    type="checkbox"
+                    name="dinner_available"
+                    checked={menuForm.dinner_available}
+                    onChange={handleMenuChange}
+                  />
+                  Dinner Available
+                </label>
+              </div>
+
+              <div className="provider-form-group">
+                <label>Dinner Menu</label>
+                <textarea
+                  name="dinner_menu"
+                  value={menuForm.dinner_menu}
+                  onChange={handleMenuChange}
+                  placeholder="Example: Roti, vegetable, dal"
+                  disabled={!menuForm.dinner_available}
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="provider-save-button"
+                disabled={saving}
+              >
+                {saving ? 'Saving...' : editingMenuId ? 'Update Menu' : 'Add Menu'}
+              </button>
+
+              {editingMenuId && (
+                <button
+                  type="button"
+                  className="provider-cancel-button"
+                  onClick={resetMenuForm}
+                >
+                  Cancel Editing
+                </button>
+              )}
+
+            </form>
+
+            <hr />
+
+            <h2>Existing Daily Menus</h2>
+
+            {dailyMenus.length === 0 ? (
+              <p>No daily menus added yet.</p>
+            ) : (
+
+              dailyMenus.map(menu => (
+                <div className="provider-plan-card" key={menu.id}>
+
+                  <h3>{menu.date}</h3>
+
+                  <p>
+                    <strong>Breakfast:</strong>{' '}
+                    {menu.breakfast_available
+                      ? menu.breakfast_menu
+                      : 'Not Available'}
+                  </p>
+
+                  <p>
+                    <strong>Lunch:</strong>{' '}
+                    {menu.lunch_available
+                      ? menu.lunch_menu
+                      : 'Not Available'}
+                  </p>
+
+                  <p>
+                    <strong>Dinner:</strong>{' '}
+                    {menu.dinner_available
+                      ? menu.dinner_menu
+                      : 'Not Available'}
+                  </p>
+
+                  <div className="provider-plan-actions">
+
+                    <button
+                      type="button"
+                      onClick={() => handleEditMenu(menu)}
+                    >
+                      Edit
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteMenu(menu.id)}
+                    >
+                      Delete
+                    </button>
+
+                  </div>
+
+                </div>
+              ))
+
+            )}
+
+          </section>
+        )}
+
+        {/* Holidays */}
+        {activeSection === 'Holidays' && profile?.approval_status === 'Approved' && (
+          <section className="provider-profile-section">
+
+            <h2>Manage Holidays</h2>
+
+            <p>
+              Add dates when your tiffin service will remain closed.
+              Meals will not be scheduled for these dates.
+            </p>
+
+            <form onSubmit={handleAddHoliday}>
+
+              <div className="provider-form-group">
+                <label>Select Holiday Date</label>
+
+                <input
+                  type="date"
+                  value={holidayDate}
+                  onChange={(event) => setHolidayDate(event.target.value)}
+                  min={new Date().toLocaleDateString('en-CA')}
+                  required
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="provider-save-button"
+                disabled={saving}
+              >
+                {saving ? 'Saving...' : 'Add Holiday'}
+              </button>
+
+            </form>
+
+            <hr />
+
+            <h2>Existing Holidays</h2>
+
+            {holidays.length === 0 ? (
+              <p>No holidays added yet.</p>
+            ) : (
+
+              holidays.map(holiday => (
+                <div className="provider-plan-card" key={holiday.id}>
+
+                  <h3>{holiday.date}</h3>
+
+                  <p>Service closed for this date.</p>
+
+                  <div className="provider-plan-actions">
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteHoliday(holiday.id)}
+                    >
+                      Delete
+                    </button>
+                  </div>
+
+                </div>
+              ))
+
+            )}
+
+          </section>
+        )}
+
+      </main>
+    </div>
+  )
+}
+
+export default ProviderDashboard
