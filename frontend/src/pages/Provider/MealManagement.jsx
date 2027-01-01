@@ -1,562 +1,753 @@
-import React, { useEffect, useState } from "react";
-import api from "../services/api";
+import { useEffect, useState } from 'react'
+import api from '../services/api'
 
 function MealManagement() {
-    const today = new Date().toISOString().split("T")[0];
+  const [date, setDate] = useState(
+    new Date().toISOString().split('T')[0]
+  )
 
-    const [date, setDate] = useState(today);
-    const [menu, setMenu] = useState({
-        breakfast_available: false,
-        breakfast_menu: "",
-        lunch_available: true,
-        lunch_menu: "",
-        dinner_available: true,
-        dinner_menu: ""
-    });
+  const [lunchMenu, setLunchMenu] = useState('')
+  const [dinnerMenu, setDinnerMenu] = useState('')
 
-    const [menuId, setMenuId] = useState(null);
-    const [loading, setLoading] = useState(false);
-    const [saving, setSaving] = useState(false);
-    const [message, setMessage] = useState("");
-    const [error, setError] = useState("");
+  const [lunchAvailable, setLunchAvailable] = useState(true)
+  const [dinnerAvailable, setDinnerAvailable] = useState(true)
 
-    useEffect(() => {
-        fetchMenu();
-    }, [date]);
+  const [counts, setCounts] = useState(null)
+  const [approvedSkips, setApprovedSkips] = useState([])
 
-    const fetchMenu = async () => {
-        try {
-            setLoading(true);
-            setError("");
-            setMessage("");
+  const [loading, setLoading] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const [message, setMessage] = useState('')
+  const [published, setPublished] = useState(false)
 
-            const response = await api.get(
-                `/meals/provider/daily-menus/?date=${date}`
-            );
+  useEffect(() => {
+    fetchMealData()
+  }, [date])
 
-            const data = response.data;
-            const menus = Array.isArray(data)
-                ? data
-                : data.results || [];
+  const fetchMealData = async () => {
+    try {
+      setLoading(true)
+      setError('')
+      setMessage('')
 
-            if (menus.length > 0) {
-                const existing = menus[0];
+      const response = await api.get(
+        `/meals/provider/daily-menus/?date=${date}`
+      )
 
-                setMenuId(existing.id);
+      const data = response.data
 
-                setMenu({
-                    breakfast_available: existing.breakfast_available,
-                    breakfast_menu: existing.breakfast_menu,
-                    lunch_available: existing.lunch_available,
-                    lunch_menu: existing.lunch_menu,
-                    dinner_available: existing.dinner_available,
-                    dinner_menu: existing.dinner_menu
-                });
-            } else {
-                setMenuId(null);
+      setLunchMenu(data.lunch_menu || '')
+      setDinnerMenu(data.dinner_menu || '')
 
-                setMenu({
-                    breakfast_available: false,
-                    breakfast_menu: "",
-                    lunch_available: true,
-                    lunch_menu: "",
-                    dinner_available: true,
-                    dinner_menu: ""
-                });
-            }
-        } catch (err) {
-            setError("Unable to load daily menu.");
-        } finally {
-            setLoading(false);
+      setLunchAvailable(data.lunch_available ?? true)
+      setDinnerAvailable(data.dinner_available ?? true)
+
+      setCounts(data.counts || null)
+      setApprovedSkips(data.approved_skips || [])
+
+      setPublished(data.status === 'Published')
+    } catch (err) {
+      setError(
+        err.response?.data?.detail ||
+        'Unable to load meal information for this date.'
+      )
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const saveMenu = async () => {
+    try {
+      setSaving(true)
+      setError('')
+      setMessage('')
+
+      const payload = {
+        date,
+        lunch_menu: lunchMenu,
+        dinner_menu: dinnerMenu,
+        lunch_available: lunchAvailable,
+        dinner_available: dinnerAvailable
+      }
+
+      await api.post(
+        '/meals/provider/daily-menus/',
+        payload
+      )
+
+      setPublished(true)
+      setMessage('Menu saved and published successfully.')
+
+      await fetchMealData()
+    } catch (err) {
+      setError(
+        err.response?.data?.detail ||
+        'Unable to save the menu. Please try again.'
+      )
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const formatDate = (value) => {
+    if (!value) return '-'
+
+    return new Date(value).toLocaleDateString('en-IN', {
+      day: '2-digit',
+      month: 'short'
+    })
+  }
+
+  const lunchSubscribed = Number(counts?.lunch_subscribed || 0)
+  const dinnerSubscribed = Number(counts?.dinner_subscribed || 0)
+
+  const lunchSkips = Number(counts?.lunch_skips || 0)
+  const dinnerSkips = Number(counts?.dinner_skips || 0)
+
+  const lunchPrepare = lunchAvailable
+    ? Math.max(0, lunchSubscribed - lunchSkips)
+    : 0
+
+  const dinnerPrepare = dinnerAvailable
+    ? Math.max(0, dinnerSubscribed - dinnerSkips)
+    : 0
+
+  const totalPrepare = lunchPrepare + dinnerPrepare
+
+  return (
+    <div className="meal-management">
+
+      <style>{`
+        .meal-management {
+          color: #214b3b;
+          width: 100%;
         }
-    };
 
-    const handleChange = (e) => {
-        const { name, value, type, checked } = e.target;
-
-        setMenu({
-            ...menu,
-            [name]: type === "checkbox" ? checked : value
-        });
-    };
-
-    const saveMenu = async (e) => {
-        e.preventDefault();
-
-        try {
-            setSaving(true);
-            setError("");
-            setMessage("");
-
-            const payload = {
-                date,
-                ...menu
-            };
-
-            if (menuId) {
-                await api.put(
-                    `/meals/provider/daily-menus/${menuId}/`,
-                    payload
-                );
-            } else {
-                await api.post(
-                    "/meals/provider/daily-menus/",
-                    payload
-                );
-            }
-
-            setMessage("Today's menu saved successfully!");
-            await fetchMenu();
-
-        } catch (err) {
-            const data = err.response?.data;
-
-            setError(
-                typeof data === "string"
-                    ? data
-                    : data?.date?.[0] ||
-                      data?.detail ||
-                      "Unable to save menu. Please check your entries."
-            );
-        } finally {
-            setSaving(false);
+        .meal-heading {
+          margin-bottom: 20px;
         }
-    };
 
-    return (
-        <div className="meal-management">
+        .meal-heading h1 {
+          font-size: 22px;
+          margin: 0 0 6px;
+          font-weight: 600;
+        }
 
-            <div className="page-heading">
-                <h1>Meal management</h1>
-                <p>
-                    Keep your menu fresh and your preparation on track.
-                </p>
+        .meal-heading p {
+          color: #89948c;
+          font-size: 11px;
+          margin: 0;
+        }
+
+        .meal-date-bar {
+          display: flex;
+          align-items: center;
+          gap: 18px;
+          background: #ffffff;
+          border-radius: 10px;
+          padding: 11px 15px;
+          margin-bottom: 16px;
+          flex-wrap: wrap;
+        }
+
+        .meal-date-label {
+          font-size: 10px;
+          color: #829087;
+        }
+
+        .meal-date-input {
+          background: #eaf2e9;
+          color: #18513e;
+          border: none;
+          border-radius: 7px;
+          padding: 10px;
+          font-size: 11px;
+          outline: none;
+        }
+
+        .meal-local-time {
+          color: #89948c;
+          font-size: 9px;
+          flex: 1;
+        }
+
+        .meal-save-button {
+          background: #18513e;
+          color: white;
+          border: none;
+          border-radius: 7px;
+          padding: 11px 22px;
+          font-size: 10px;
+          font-weight: 600;
+          cursor: pointer;
+        }
+
+        .meal-save-button:disabled {
+          opacity: 0.6;
+          cursor: not-allowed;
+        }
+
+        .meal-main-grid {
+          display: grid;
+          grid-template-columns: 1.7fr 1fr;
+          gap: 16px;
+          margin-bottom: 16px;
+        }
+
+        .meal-white-card {
+          background: white;
+          border-radius: 12px;
+          padding: 18px;
+        }
+
+        .meal-card-heading {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          margin-bottom: 7px;
+        }
+
+        .meal-card-heading h2 {
+          font-size: 15px;
+          font-weight: 600;
+          margin: 0;
+        }
+
+        .meal-published {
+          background: #e8f2e9;
+          color: #18513e;
+          border-radius: 20px;
+          padding: 6px 13px;
+          font-size: 9px;
+        }
+
+        .meal-subtitle {
+          font-size: 9px;
+          color: #89948c;
+          margin-bottom: 18px;
+        }
+
+        .meal-field {
+          margin-bottom: 15px;
+        }
+
+        .meal-field label {
+          display: block;
+          font-size: 10px;
+          margin-bottom: 7px;
+          font-weight: 600;
+        }
+
+        .meal-field textarea {
+          width: 100%;
+          min-height: 58px;
+          background: #f5f6f1;
+          border: 1px solid transparent;
+          border-radius: 7px;
+          padding: 12px;
+          font-family: inherit;
+          font-size: 10px;
+          color: #354c40;
+          resize: vertical;
+          outline: none;
+        }
+
+        .meal-field textarea:focus {
+          border-color: #9dbda5;
+          background: #ffffff;
+        }
+
+        .meal-availability {
+          display: flex;
+          align-items: center;
+          gap: 30px;
+          flex-wrap: wrap;
+          margin-top: 18px;
+        }
+
+        .meal-toggle-group {
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          font-size: 10px;
+        }
+
+        .meal-toggle {
+          border: none;
+          border-radius: 20px;
+          min-width: 42px;
+          padding: 6px 12px;
+          font-size: 9px;
+          font-weight: 600;
+          cursor: pointer;
+        }
+
+        .meal-toggle.on {
+          background: #e8f2e9;
+          color: #18513e;
+        }
+
+        .meal-toggle.off {
+          background: #f8e8e5;
+          color: #a14c42;
+        }
+
+        .meal-cutoff {
+          color: #89948c;
+          font-size: 9px;
+          margin-left: auto;
+        }
+
+        .meal-count-card {
+          background: #18513e;
+          color: #ffffff;
+          border-radius: 12px;
+          padding: 19px;
+        }
+
+        .meal-count-card h2 {
+          font-size: 15px;
+          font-weight: 600;
+          margin: 0 0 15px;
+        }
+
+        .meal-count-caption {
+          font-size: 8px;
+          color: #c7d9cf;
+          margin-bottom: 22px;
+        }
+
+        .meal-count-table {
+          width: 100%;
+          border-collapse: collapse;
+          font-size: 9px;
+        }
+
+        .meal-count-table th {
+          text-align: center;
+          color: #c7d9cf;
+          font-weight: 400;
+          padding-bottom: 13px;
+        }
+
+        .meal-count-table th:first-child,
+        .meal-count-table td:first-child {
+          text-align: left;
+        }
+
+        .meal-count-table td {
+          padding: 9px 0;
+          color: #d7e4dc;
+          text-align: center;
+        }
+
+        .meal-count-table .prepare-row {
+          border-top: 1px solid #477561;
+          font-weight: bold;
+        }
+
+        .meal-count-table .prepare-row td {
+          color: white;
+          font-size: 13px;
+          padding-top: 13px;
+        }
+
+        .meal-total {
+          margin-top: 20px;
+          font-size: 13px;
+          font-weight: 600;
+        }
+
+        .meal-total small {
+          display: block;
+          margin-top: 7px;
+          font-size: 8px;
+          font-weight: 400;
+          color: #c7d9cf;
+        }
+
+        .meal-skips-card {
+          background: #ffffff;
+          border-radius: 12px;
+          padding: 18px;
+        }
+
+        .meal-skips-header {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          margin-bottom: 17px;
+        }
+
+        .meal-skips-header h2 {
+          margin: 0;
+          font-size: 15px;
+        }
+
+        .meal-skips-header span {
+          color: #89948c;
+          font-size: 9px;
+        }
+
+        .meal-skips-table-wrapper {
+          overflow-x: auto;
+        }
+
+        .meal-skips-table {
+          width: 100%;
+          border-collapse: collapse;
+          min-width: 650px;
+        }
+
+        .meal-skips-table th {
+          text-align: left;
+          color: #829087;
+          font-size: 8px;
+          font-weight: 500;
+          padding: 10px 8px;
+        }
+
+        .meal-skips-table td {
+          border-bottom: 1px solid #edf0eb;
+          padding: 11px 8px;
+          font-size: 9px;
+        }
+
+        .meal-confirmed {
+          background: #e8f2e9;
+          color: #18513e;
+          border-radius: 7px;
+          padding: 6px 12px;
+          display: inline-block;
+          font-size: 8px;
+        }
+
+        .meal-empty {
+          text-align: center;
+          padding: 25px;
+          color: #89948c;
+          font-size: 10px;
+        }
+
+        .meal-alert {
+          padding: 11px 14px;
+          margin-bottom: 13px;
+          border-radius: 7px;
+          font-size: 10px;
+        }
+
+        .meal-alert.error {
+          color: #a14c42;
+          background: #f8e8e5;
+        }
+
+        .meal-alert.success {
+          color: #18513e;
+          background: #e8f2e9;
+        }
+
+        @media (max-width: 850px) {
+          .meal-main-grid {
+            grid-template-columns: 1fr;
+          }
+        }
+
+        @media (max-width: 550px) {
+          .meal-date-bar {
+            gap: 10px;
+          }
+
+          .meal-local-time {
+            flex-basis: 100%;
+          }
+
+          .meal-save-button {
+            width: 100%;
+          }
+
+          .meal-availability {
+            gap: 15px;
+          }
+
+          .meal-cutoff {
+            margin-left: 0;
+            width: 100%;
+          }
+        }
+      `}</style>
+
+      {/* HEADING */}
+      <div className="meal-heading">
+        <h1>Meal management</h1>
+        <p>Keep your menu fresh and your preparation on track.</p>
+      </div>
+
+      {/* SERVICE DATE */}
+      <div className="meal-date-bar">
+
+        <span className="meal-date-label">
+          Service date
+        </span>
+
+        <input
+          className="meal-date-input"
+          type="date"
+          value={date}
+          onChange={(e) => setDate(e.target.value)}
+        />
+
+        <span className="meal-local-time">
+          Provider kitchen · Local time (IST)
+        </span>
+
+        <button
+          className="meal-save-button"
+          onClick={saveMenu}
+          disabled={saving || loading}
+        >
+          {saving ? 'Saving...' : 'Save & publish'}
+        </button>
+
+      </div>
+
+      {error && (
+        <div className="meal-alert error">
+          {error}
+        </div>
+      )}
+
+      {message && (
+        <div className="meal-alert success">
+          {message}
+        </div>
+      )}
+
+      {/* MENU AND COUNTS */}
+      <div className="meal-main-grid">
+
+        <div className="meal-white-card">
+
+          <div className="meal-card-heading">
+            <h2>What's cooking today?</h2>
+
+            <span className="meal-published">
+              {published ? 'Published' : 'Draft'}
+            </span>
+          </div>
+
+          <div className="meal-subtitle">
+            Updates are visible to all enrolled students.
+          </div>
+
+          {loading ? (
+            <div className="meal-empty">
+              Loading menu information...
             </div>
+          ) : (
+            <>
+              <div className="meal-field">
+                <label>Lunch menu</label>
 
-            {/* Service Date */}
-            <div className="service-date">
-                <div>
-                    <strong>Service date</strong>
-                    <input
-                        type="date"
-                        value={date}
-                        onChange={(e) => setDate(e.target.value)}
-                    />
+                <textarea
+                  placeholder="Enter today's lunch menu..."
+                  value={lunchMenu}
+                  onChange={(e) => {
+                    setLunchMenu(e.target.value)
+                    setPublished(false)
+                  }}
+                />
+              </div>
+
+              <div className="meal-field">
+                <label>Dinner menu</label>
+
+                <textarea
+                  placeholder="Enter today's dinner menu..."
+                  value={dinnerMenu}
+                  onChange={(e) => {
+                    setDinnerMenu(e.target.value)
+                    setPublished(false)
+                  }}
+                />
+              </div>
+
+              <div className="meal-availability">
+
+                <div className="meal-toggle-group">
+                  <span>Lunch available</span>
+
+                  <button
+                    className={`meal-toggle ${lunchAvailable ? 'on' : 'off'}`}
+                    onClick={() => {
+                      setLunchAvailable(!lunchAvailable)
+                      setPublished(false)
+                    }}
+                  >
+                    {lunchAvailable ? 'On' : 'Off'}
+                  </button>
                 </div>
 
-                <span>Daily kitchen menu</span>
-            </div>
+                <div className="meal-toggle-group">
+                  <span>Dinner available</span>
 
-            <div className="meal-grid">
-
-                {/* Menu Form */}
-                <form onSubmit={saveMenu} className="menu-panel">
-
-                    <div className="panel-heading">
-                        <h3>What's cooking today?</h3>
-                        <span className="published-status">
-                            {menuId ? "Saved menu" : "New menu"}
-                        </span>
-                    </div>
-
-                    <label>Breakfast menu</label>
-                    <textarea
-                        name="breakfast_menu"
-                        value={menu.breakfast_menu}
-                        onChange={handleChange}
-                        disabled={!menu.breakfast_available}
-                        placeholder="Enter breakfast menu"
-                    />
-
-                    <label className="checkbox-label">
-                        <input
-                            type="checkbox"
-                            name="breakfast_available"
-                            checked={menu.breakfast_available}
-                            onChange={handleChange}
-                        />
-                        Breakfast available
-                    </label>
-
-                    <label>Lunch menu</label>
-                    <textarea
-                        name="lunch_menu"
-                        value={menu.lunch_menu}
-                        onChange={handleChange}
-                        disabled={!menu.lunch_available}
-                        placeholder="Enter lunch menu"
-                    />
-
-                    <label className="checkbox-label">
-                        <input
-                            type="checkbox"
-                            name="lunch_available"
-                            checked={menu.lunch_available}
-                            onChange={handleChange}
-                        />
-                        Lunch available
-                    </label>
-
-                    <label>Dinner menu</label>
-                    <textarea
-                        name="dinner_menu"
-                        value={menu.dinner_menu}
-                        onChange={handleChange}
-                        disabled={!menu.dinner_available}
-                        placeholder="Enter dinner menu"
-                    />
-
-                    <label className="checkbox-label">
-                        <input
-                            type="checkbox"
-                            name="dinner_available"
-                            checked={menu.dinner_available}
-                            onChange={handleChange}
-                        />
-                        Dinner available
-                    </label>
-
-                    {message && (
-                        <p className="success-message">{message}</p>
-                    )}
-
-                    {error && (
-                        <p className="error-message">{error}</p>
-                    )}
-
-                    <button
-                        type="submit"
-                        disabled={saving || loading}
-                        className="save-button"
-                    >
-                        {saving ? "Saving..." : "Save & Publish →"}
-                    </button>
-
-                </form>
-
-                {/* Preparation Summary */}
-                <div className="preparation-panel">
-
-                    <h3>Prepare with confidence.</h3>
-
-                    <p className="small-heading">
-                        TODAY'S MEAL COUNTS
-                    </p>
-
-                    <div className="count-heading">
-                        <span></span>
-                        <strong>BREAKFAST</strong>
-                        <strong>LUNCH</strong>
-                        <strong>DINNER</strong>
-                    </div>
-
-                    <div className="count-row">
-                        <span>Subscribed</span>
-                        <strong>—</strong>
-                        <strong>—</strong>
-                        <strong>—</strong>
-                    </div>
-
-                    <div className="count-row">
-                        <span>Approved skips</span>
-                        <strong>—</strong>
-                        <strong>—</strong>
-                        <strong>—</strong>
-                    </div>
-
-                    <div className="count-total">
-                        <span>To prepare</span>
-                        <strong>—</strong>
-                        <strong>—</strong>
-                        <strong>—</strong>
-                    </div>
-
-                    <p className="count-note">
-                        Meal counts will be displayed when the
-                        provider meal-count API is available.
-                    </p>
-
+                  <button
+                    className={`meal-toggle ${dinnerAvailable ? 'on' : 'off'}`}
+                    onClick={() => {
+                      setDinnerAvailable(!dinnerAvailable)
+                      setPublished(false)
+                    }}
+                  >
+                    {dinnerAvailable ? 'On' : 'Off'}
+                  </button>
                 </div>
 
-            </div>
+                <span className="meal-cutoff">
+                  Cutoffs: 9 AM / 5 PM
+                </span>
 
-            {/* Approved Skips */}
-            <div className="skips-panel">
-
-                <div className="panel-heading">
-                    <h3>Approved skips · Today</h3>
-                    <span>Meal skip records</span>
-                </div>
-
-                <div className="table-wrapper">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>STUDENT</th>
-                                <th>MEAL</th>
-                                <th>REQUESTED ON</th>
-                                <th>REASON</th>
-                                <th>STATUS</th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-                            <tr>
-                                <td colSpan="5">
-                                    Meal skip information will appear
-                                    here once the skip API is connected.
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-
-            </div>
-
-            {loading && (
-                <p className="loading-message">
-                    Loading menu information...
-                </p>
-            )}
-
-            <style>{`
-
-                .meal-management {
-                    color: #214b3b;
-                }
-
-                .page-heading {
-                    margin-bottom: 22px;
-                }
-
-                .page-heading h1 {
-                    font-size: 25px;
-                    margin-bottom: 7px;
-                }
-
-                .page-heading p {
-                    font-size: 12px;
-                    color: #859087;
-                }
-
-                .service-date {
-                    display: flex;
-                    justify-content: space-between;
-                    align-items: center;
-                    background: white;
-                    padding: 15px 20px;
-                    border-radius: 9px;
-                    margin-bottom: 18px;
-                }
-
-                .service-date div {
-                    display: flex;
-                    align-items: center;
-                    gap: 18px;
-                }
-
-                .service-date strong {
-                    font-size: 12px;
-                }
-
-                .service-date input {
-                    padding: 9px;
-                    border: 1px solid #dce4da;
-                    border-radius: 5px;
-                }
-
-                .service-date span {
-                    font-size: 11px;
-                    color: #849087;
-                }
-
-                .meal-grid {
-                    display: grid;
-                    grid-template-columns: 1.5fr 1fr;
-                    gap: 18px;
-                    margin-bottom: 18px;
-                }
-
-                .menu-panel,
-                .skips-panel {
-                    background: white;
-                    padding: 20px;
-                    border-radius: 10px;
-                }
-
-                .panel-heading {
-                    display: flex;
-                    align-items: center;
-                    justify-content: space-between;
-                    margin-bottom: 20px;
-                }
-
-                .panel-heading h3 {
-                    font-size: 15px;
-                }
-
-                .published-status {
-                    background: #e6f1e7;
-                    color: #286344;
-                    padding: 6px 10px;
-                    border-radius: 5px;
-                    font-size: 10px;
-                }
-
-                .menu-panel > label:not(.checkbox-label) {
-                    display: block;
-                    font-size: 11px;
-                    font-weight: bold;
-                    margin: 13px 0 7px;
-                }
-
-                .menu-panel textarea {
-                    width: 100%;
-                    min-height: 55px;
-                    resize: vertical;
-                    padding: 11px;
-                    border: 1px solid #e4e9df;
-                    border-radius: 6px;
-                    background: #f7f8f4;
-                    font-family: inherit;
-                    font-size: 12px;
-                }
-
-                .menu-panel textarea:disabled {
-                    opacity: 0.55;
-                }
-
-                .checkbox-label {
-                    display: flex;
-                    align-items: center;
-                    gap: 7px;
-                    margin-top: 7px;
-                    font-size: 10px;
-                    color: #66766b;
-                }
-
-                .save-button {
-                    width: 100%;
-                    padding: 12px;
-                    margin-top: 18px;
-                    border: none;
-                    border-radius: 6px;
-                    background: #174b3a;
-                    color: white;
-                    font-weight: bold;
-                    cursor: pointer;
-                }
-
-                .save-button:disabled {
-                    opacity: 0.6;
-                    cursor: not-allowed;
-                }
-
-                .preparation-panel {
-                    background: #174b3a;
-                    color: white;
-                    padding: 22px;
-                    border-radius: 10px;
-                }
-
-                .preparation-panel h3 {
-                    font-size: 16px;
-                    margin-bottom: 25px;
-                }
-
-                .small-heading {
-                    font-size: 9px;
-                    color: #c4d9cc;
-                    margin-bottom: 20px;
-                }
-
-                .count-heading,
-                .count-row,
-                .count-total {
-                    display: grid;
-                    grid-template-columns: 1.2fr repeat(3, 1fr);
-                    gap: 5px;
-                    align-items: center;
-                    text-align: center;
-                    font-size: 10px;
-                    margin-bottom: 17px;
-                }
-
-                .count-row span,
-                .count-total span {
-                    text-align: left;
-                }
-
-                .count-total {
-                    padding: 13px 8px;
-                    background: #28634e;
-                    border-radius: 6px;
-                    font-size: 12px;
-                }
-
-                .count-note {
-                    font-size: 10px;
-                    color: #c4d9cc;
-                    line-height: 1.6;
-                }
-
-                .skips-panel {
-                    margin-bottom: 20px;
-                }
-
-                .skips-panel table {
-                    width: 100%;
-                    border-collapse: collapse;
-                }
-
-                .skips-panel th {
-                    text-align: left;
-                    font-size: 9px;
-                    color: #859087;
-                    padding: 12px 8px;
-                    border-bottom: 1px solid #e9eee8;
-                }
-
-                .skips-panel td {
-                    text-align: center;
-                    padding: 20px 8px;
-                    color: #859087;
-                    font-size: 11px;
-                }
-
-                .success-message {
-                    color: #23834c;
-                    font-size: 12px;
-                    margin-top: 12px;
-                }
-
-                .error-message {
-                    color: #c0392b;
-                    font-size: 12px;
-                    margin-top: 12px;
-                }
-
-                .loading-message {
-                    color: #718078;
-                    font-size: 12px;
-                }
-
-                @media (max-width: 850px) {
-                    .meal-grid {
-                        grid-template-columns: 1fr;
-                    }
-
-                    .service-date {
-                        align-items: flex-start;
-                        gap: 12px;
-                        flex-direction: column;
-                    }
-                }
-
-            `}</style>
+              </div>
+            </>
+          )}
 
         </div>
-    );
+
+        {/* PREPARATION COUNTS */}
+        <div className="meal-count-card">
+
+          <h2>Prepare with confidence.</h2>
+
+          <div className="meal-count-caption">
+            TODAY'S FINAL COUNTS
+          </div>
+
+          <table className="meal-count-table">
+
+            <thead>
+              <tr>
+                <th></th>
+                <th>LUNCH</th>
+                <th>DINNER</th>
+              </tr>
+            </thead>
+
+            <tbody>
+
+              <tr>
+                <td>Subscribed</td>
+                <td>{counts ? lunchSubscribed : '—'}</td>
+                <td>{counts ? dinnerSubscribed : '—'}</td>
+              </tr>
+
+              <tr>
+                <td>Approved skips</td>
+                <td>{counts ? `− ${lunchSkips}` : '—'}</td>
+                <td>{counts ? `− ${dinnerSkips}` : '—'}</td>
+              </tr>
+
+              <tr className="prepare-row">
+                <td>To prepare</td>
+                <td>{counts ? lunchPrepare : '—'}</td>
+                <td>{counts ? dinnerPrepare : '—'}</td>
+              </tr>
+
+            </tbody>
+
+          </table>
+
+          <div className="meal-total">
+            {counts ? `${totalPrepare} meals total` : '— meals total'}
+
+            <small>
+              {counts
+                ? 'Based on subscriptions and approved skips.'
+                : 'Preparation counts will appear when data is available.'}
+            </small>
+          </div>
+
+        </div>
+
+      </div>
+
+      {/* APPROVED SKIPS */}
+      <div className="meal-skips-card">
+
+        <div className="meal-skips-header">
+
+          <h2>Approved skips · Today</h2>
+
+          <span>
+            {approvedSkips.length} meals excluded from preparation
+          </span>
+
+        </div>
+
+        <div className="meal-skips-table-wrapper">
+
+          <table className="meal-skips-table">
+
+            <thead>
+              <tr>
+                <th>STUDENT</th>
+                <th>MEAL</th>
+                <th>REQUESTED</th>
+                <th>REASON</th>
+                <th>STATUS</th>
+              </tr>
+            </thead>
+
+            <tbody>
+
+              {approvedSkips.length === 0 ? (
+
+                <tr>
+                  <td colSpan="5" className="meal-empty">
+                    {loading
+                      ? 'Loading approved skips...'
+                      : 'No approved meal skips found for this date.'}
+                  </td>
+                </tr>
+
+              ) : (
+
+                approvedSkips.map((skip, index) => (
+
+                  <tr key={skip.id || index}>
+
+                    <td>
+                      {skip.student_name || skip.student_email || '-'}
+                    </td>
+
+                    <td>{skip.meal_type || '-'}</td>
+
+                    <td>{formatDate(skip.requested_at)}</td>
+
+                    <td>{skip.reason || '-'}</td>
+
+                    <td>
+                      <span className="meal-confirmed">
+                        {skip.status || 'Confirmed'}
+                      </span>
+                    </td>
+
+                  </tr>
+
+                ))
+
+              )}
+
+            </tbody>
+
+          </table>
+
+        </div>
+
+      </div>
+
+    </div>
+  )
 }
 
-export default MealManagement;
+export default MealManagement
