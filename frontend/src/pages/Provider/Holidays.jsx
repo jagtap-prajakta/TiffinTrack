@@ -1,256 +1,179 @@
-import React, { useEffect, useState } from "react";
-import api from "../../services/api";
+import { useState } from "react";
 
 function Holidays() {
-    const [holidays, setHolidays] = useState([]);
-    const [holidayDate, setHolidayDate] = useState("");
-    const [description, setDescription] = useState("");
-    const [loading, setLoading] = useState(false);
-    const [saving, setSaving] = useState(false);
-    const [error, setError] = useState("");
-    const [message, setMessage] = useState("");
+  const [showForm, setShowForm] = useState(false);
+  const [holidayName, setHolidayName] = useState("");
+  const [holidayDate, setHolidayDate] = useState("");
+  const [description, setDescription] = useState("");
 
-    useEffect(() => {
-        fetchHolidays();
-    }, []);
+  function handleSubmit(e) {
+    e.preventDefault();
 
-    const fetchHolidays = async () => {
-        try {
-            setLoading(true);
-            setError("");
+    // Backend integration will be added after the API is confirmed.
+    alert("Holiday form is ready. Backend connection is pending.");
 
-            const response = await api.get(
-                "/meals/provider/holidays/"
-            );
+    setShowForm(false);
+    setHolidayName("");
+    setHolidayDate("");
+    setDescription("");
+  }
 
-            const data = response.data;
+  return (
+    <div className="min-h-screen bg-[#f7f8f5] p-4 md:p-7">
+      {/* Heading */}
+      <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+        <div>
+          <h1 className="text-2xl font-bold text-[#183b32]">
+            Holidays
+          </h1>
+          <p className="mt-1 text-sm text-gray-500">
+            Manage holidays and inform students about meal service closures.
+          </p>
+        </div>
 
-            setHolidays(
-                Array.isArray(data) ? data : data.results || []
-            );
-        } catch (err) {
-            setError(
-                err.response?.data?.detail ||
-                "Unable to load holidays."
-            );
-        } finally {
-            setLoading(false);
-        }
-    };
+        <button
+          onClick={() => setShowForm(true)}
+          className="rounded-lg bg-[#285c49] px-5 py-2.5 text-sm font-medium text-white transition hover:bg-[#1e4839]"
+        >
+          + Add Holiday
+        </button>
+      </div>
 
-    const addHoliday = async (e) => {
-        e.preventDefault();
+      {/* Summary Cards */}
+      <div className="mb-7 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        {[
+          { title: "Total Holidays", value: "—" },
+          { title: "Upcoming Holidays", value: "—" },
+          { title: "Past Holidays", value: "—" },
+        ].map((item) => (
+          <div
+            key={item.title}
+            className="rounded-xl border border-gray-100 bg-white p-5 shadow-sm"
+          >
+            <p className="text-sm text-gray-500">{item.title}</p>
+            <h2 className="mt-3 text-2xl font-bold text-[#183b32]">
+              {item.value}
+            </h2>
+          </div>
+        ))}
+      </div>
 
-        if (!holidayDate) {
-            setError("Please select a holiday date.");
-            return;
-        }
+      {/* Holiday List */}
+      <div className="rounded-xl border border-gray-100 bg-white p-5 shadow-sm md:p-6">
+        <div className="mb-5">
+          <h2 className="text-lg font-semibold text-[#183b32]">
+            Holiday Calendar
+          </h2>
+          <p className="mt-1 text-sm text-gray-500">
+            Your scheduled holidays will be displayed here.
+          </p>
+        </div>
 
-        try {
-            setSaving(true);
-            setError("");
-            setMessage("");
+        <div className="flex flex-col items-center justify-center rounded-xl border border-dashed border-gray-200 px-5 py-14 text-center">
+          <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[#edf3ef] text-2xl">
+            📅
+          </div>
 
-            await api.post("/meals/provider/holidays/", {
-                holiday_date: holidayDate,
-                description: description
-            });
+          <h3 className="font-semibold text-gray-700">
+            No holiday records available
+          </h3>
 
-            setMessage("Holiday added successfully.");
-            setHolidayDate("");
-            setDescription("");
+          <p className="mt-2 max-w-md text-sm text-gray-500">
+            Add a holiday to start managing your meal service calendar.
+          </p>
 
-            await fetchHolidays();
-        } catch (err) {
-            setError(
-                err.response?.data?.detail ||
-                "Unable to add holiday."
-            );
-        } finally {
-            setSaving(false);
-        }
-    };
+          <button
+            onClick={() => setShowForm(true)}
+            className="mt-5 rounded-lg bg-[#285c49] px-5 py-2.5 text-sm font-medium text-white hover:bg-[#1e4839]"
+          >
+            Add First Holiday
+          </button>
+        </div>
+      </div>
 
-    const deleteHoliday = async (id) => {
-        const confirmed = window.confirm(
-            "Are you sure you want to delete this holiday?"
-        );
+      {/* Add Holiday Modal */}
+      {showForm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl">
+            <div className="mb-5 flex items-center justify-between">
+              <h2 className="text-lg font-semibold text-[#183b32]">
+                Add Holiday
+              </h2>
 
-        if (!confirmed) {
-            return;
-        }
+              <button
+                onClick={() => setShowForm(false)}
+                className="text-xl text-gray-400 hover:text-gray-700"
+              >
+                ×
+              </button>
+            </div>
 
-        try {
-            setError("");
-            setMessage("");
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="mb-1 block text-sm font-medium text-gray-600">
+                  Holiday Name
+                </label>
 
-            await api.delete(
-                `/meals/provider/holidays/${id}/`
-            );
-
-            setMessage("Holiday deleted successfully.");
-            await fetchHolidays();
-        } catch (err) {
-            setError(
-                err.response?.data?.detail ||
-                "Unable to delete holiday."
-            );
-        }
-    };
-
-    return (
-        <div style={styles.container}>
-            <h2>Manage Holidays</h2>
-            <p>Add and manage holidays for your tiffin service.</p>
-
-            <form onSubmit={addHoliday} style={styles.form}>
-                <h3>Add Holiday</h3>
-
-                <label>Holiday Date</label>
                 <input
-                    type="date"
-                    value={holidayDate}
-                    onChange={(e) => setHolidayDate(e.target.value)}
-                    style={styles.input}
-                    required
+                  type="text"
+                  required
+                  value={holidayName}
+                  onChange={(e) => setHolidayName(e.target.value)}
+                  placeholder="Enter holiday name"
+                  className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-[#285c49]"
                 />
+              </div>
 
-                <label>Description</label>
-                <textarea
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Enter holiday details"
-                    style={styles.textarea}
+              <div>
+                <label className="mb-1 block text-sm font-medium text-gray-600">
+                  Holiday Date
+                </label>
+
+                <input
+                  type="date"
+                  required
+                  value={holidayDate}
+                  onChange={(e) => setHolidayDate(e.target.value)}
+                  className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-[#285c49]"
                 />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-sm font-medium text-gray-600">
+                  Description
+                </label>
+
+                <textarea
+                  rows="3"
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder="Enter holiday details (optional)"
+                  className="w-full resize-none rounded-lg border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-[#285c49]"
+                />
+              </div>
+
+              <div className="flex justify-end gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowForm(false)}
+                  className="rounded-lg border border-gray-200 px-4 py-2 text-sm text-gray-600 hover:bg-gray-50"
+                >
+                  Cancel
+                </button>
 
                 <button
-                    type="submit"
-                    disabled={saving}
-                    style={styles.button}
+                  type="submit"
+                  className="rounded-lg bg-[#285c49] px-5 py-2 text-sm font-medium text-white hover:bg-[#1e4839]"
                 >
-                    {saving ? "Adding..." : "Add Holiday"}
+                  Save Holiday
                 </button>
+              </div>
             </form>
-
-            {message && <p style={styles.success}>{message}</p>}
-            {error && <p style={styles.error}>{error}</p>}
-
-            <h3>Holiday List</h3>
-
-            {loading && <p>Loading holidays...</p>}
-
-            {!loading && (
-                <div style={styles.tableContainer}>
-                    <table style={styles.table}>
-                        <thead>
-                            <tr>
-                                <th style={styles.th}>Date</th>
-                                <th style={styles.th}>Description</th>
-                                <th style={styles.th}>Action</th>
-                            </tr>
-                        </thead>
-
-                        <tbody>
-                            {holidays.length > 0 ? (
-                                holidays.map((holiday) => (
-                                    <tr key={holiday.id}>
-                                        <td style={styles.td}>
-                                            {holiday.holiday_date}
-                                        </td>
-
-                                        <td style={styles.td}>
-                                            {holiday.description || "-"}
-                                        </td>
-
-                                        <td style={styles.td}>
-                                            <button
-                                                onClick={() =>
-                                                    deleteHoliday(holiday.id)
-                                                }
-                                                style={styles.deleteButton}
-                                            >
-                                                Delete
-                                            </button>
-                                        </td>
-                                    </tr>
-                                ))
-                            ) : (
-                                <tr>
-                                    <td colSpan="3" style={styles.td}>
-                                        No holidays added yet.
-                                    </td>
-                                </tr>
-                            )}
-                        </tbody>
-                    </table>
-                </div>
-            )}
+          </div>
         </div>
-    );
+      )}
+    </div>
+  );
 }
-
-const styles = {
-    container: {
-        padding: "25px",
-        fontFamily: "Arial, sans-serif"
-    },
-    form: {
-        display: "flex",
-        flexDirection: "column",
-        gap: "10px",
-        maxWidth: "450px",
-        padding: "20px",
-        margin: "20px 0",
-        border: "1px solid #ddd",
-        borderRadius: "8px"
-    },
-    input: {
-        padding: "10px"
-    },
-    textarea: {
-        padding: "10px",
-        minHeight: "70px"
-    },
-    button: {
-        padding: "10px",
-        backgroundColor: "#2563eb",
-        color: "white",
-        border: "none",
-        borderRadius: "5px",
-        cursor: "pointer"
-    },
-    tableContainer: {
-        overflowX: "auto"
-    },
-    table: {
-        width: "100%",
-        borderCollapse: "collapse",
-        marginTop: "15px"
-    },
-    th: {
-        backgroundColor: "#f1f5f9",
-        padding: "12px",
-        border: "1px solid #ddd",
-        textAlign: "left"
-    },
-    td: {
-        padding: "12px",
-        border: "1px solid #ddd"
-    },
-    deleteButton: {
-        padding: "7px 12px",
-        backgroundColor: "#dc2626",
-        color: "white",
-        border: "none",
-        borderRadius: "4px",
-        cursor: "pointer"
-    },
-    success: {
-        color: "green"
-    },
-    error: {
-        color: "red"
-    }
-};
 
 export default Holidays;
