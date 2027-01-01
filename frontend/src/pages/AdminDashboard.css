@@ -1,0 +1,185 @@
+
+.admin-dashboard {
+  display: flex;
+  min-height: 100vh;
+  background: #f5f6f1;
+  color: #244b3e;
+  font-family: Arial, sans-serif;
+}
+
+.admin-sidebar {
+  width: 230px;
+  background: white;
+  padding: 25px 18px;
+  border-right: 1px solid #e5e9e4;
+}
+
+.admin-sidebar h3 {
+  margin-top: 35px;
+}
+
+.admin-sidebar p {
+  color: #68786f;
+  font-size: 14px;
+}
+
+.admin-sidebar .logout-button {
+  margin-top: 25px;
+}
+
+.admin-main {
+  flex: 1;
+  padding: 30px;
+}
+
+.admin-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-bottom: 25px;
+}
+
+.admin-header h1 {
+  margin-bottom: 5px;
+}
+
+.admin-header p {
+  color: #68786f;
+}
+
+.admin-header button,
+.admin-provider-actions button {
+  border: none;
+  padding: 10px 18px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.admin-header button {
+  background: #244b3e;
+  color: white;
+}
+
+.admin-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 15px;
+  margin-bottom: 30px;
+}
+
+.admin-stat-card {
+  background: white;
+  padding: 20px;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px #0000000a;
+}
+
+.admin-stat-card h3 {
+  font-size: 27px;
+  margin: 0 0 8px;
+}
+
+.admin-stat-card p {
+  margin: 0;
+  color: #68786f;
+}
+
+.admin-provider-section h2 {
+  margin-bottom: 20px;
+}
+
+.admin-provider-card {
+  background: white;
+  padding: 22px;
+  border-radius: 10px;
+  margin-bottom: 18px;
+  box-shadow: 0 2px 8px #0000000a;
+}
+
+.admin-provider-card h3 {
+  margin-top: 0;
+}
+
+.admin-provider-details p {
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+
+.admin-status {
+  font-weight: bold;
+}
+
+.admin-status.pending {
+  color: #b7791f;
+}
+
+.admin-status.approved {
+  color: #16834a;
+}
+
+.admin-status.rejected {
+  color: #c0392b;
+}
+
+.admin-provider-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.admin-provider-actions input {
+  flex: 1;
+  min-width: 180px;
+  padding: 10px;
+  border: 1px solid #ccd5ce;
+  border-radius: 6px;
+}
+
+.admin-approve-button {
+  background: #218653;
+  color: white;
+}
+
+.admin-reject-button {
+  background: #c0392b;
+  color: white;
+}
+
+.admin-provider-actions button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.admin-error {
+  background: #fde8e7;
+  color: #a52a2a;
+  padding: 12px;
+  border-radius: 6px;
+}
+
+.admin-success {
+  background: #e4f5e9;
+  color: #176b38;
+  padding: 12px;
+  border-radius: 6px;
+}
+
+@media (max-width: 800px) {
+  .admin-dashboard {
+    flex-direction: column;
+  }
+
+  .admin-sidebar {
+    width: auto;
+  }
+
+  .admin-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .admin-main {
+    padding: 18px;
+  }
+}

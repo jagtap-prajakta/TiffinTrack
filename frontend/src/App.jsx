@@ -11,6 +11,7 @@ import ProtectedRoute from './components/ProtectedRoute'
 import StudentMealSkips from './pages/StudentMealSkips'
 import StudentBilling from './pages/StudentBilling'
 import ProviderDashboard from './pages/ProviderDashboard'
+import AdminDashboard from './pages/AdminDashboard'
 
 function App() {
   return (
@@ -65,6 +66,15 @@ function App() {
             </ProtectedRoute>
           }
         />
+
+        <Route
+        path="/admin-dashboard"
+        element={
+        <ProtectedRoute allowedRole="Admin">
+          <AdminDashboard />
+        </ProtectedRoute>
+      }
+      />
 
       </Routes>
     </BrowserRouter>
