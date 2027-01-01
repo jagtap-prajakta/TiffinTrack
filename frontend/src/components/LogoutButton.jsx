@@ -2,18 +2,14 @@
 import { useNavigate } from 'react-router-dom'
 
 function LogoutButton() {
-
   const navigate = useNavigate()
 
   function handleLogout() {
-
-    // Remove the currently logged-in user
+    localStorage.removeItem('accessToken')
+    localStorage.removeItem('refreshToken')
     localStorage.removeItem('currentUser')
 
-    alert('You have been logged out successfully!')
-
-    // Redirect to login page
-    navigate('/login')
+    navigate('/login', { replace: true })
   }
 
   return (

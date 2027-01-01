@@ -1,0 +1,174 @@
+
+.billing-page-content {
+  margin-bottom: 20px;
+}
+
+.student-bills-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.student-bill-card {
+  border: 1px solid #e8eee8;
+  border-radius: 10px;
+  padding: 20px;
+  background: #ffffff;
+}
+
+.student-bill-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.student-bill-heading h3 {
+  color: #315b4b;
+  font-size: 15px;
+  margin: 0 0 5px;
+}
+
+.student-bill-heading small {
+  color: #89938d;
+  font-size: 11px;
+}
+
+.bill-status {
+  padding: 7px 12px;
+  border-radius: 15px;
+  font-size: 10px;
+  font-weight: bold;
+  white-space: nowrap;
+  background: #f5eee2;
+  color: #98713e;
+}
+
+.bill-status.paid {
+  background: #e6f1e8;
+  color: #25834d;
+}
+
+.bill-status.partially-paid {
+  background: #fff3d9;
+  color: #946b19;
+}
+
+.bill-status.pending {
+  background: #f9eee5;
+  color: #a66b42;
+}
+
+.bill-period {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 0;
+  border-top: 1px solid #eeeeea;
+  font-size: 11px;
+}
+
+.bill-period span,
+.bill-amount-details span {
+  color: #89938d;
+}
+
+.bill-period strong {
+  color: #52685b;
+  text-align: right;
+}
+
+.bill-amount-details {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  padding: 17px 0;
+  border-top: 1px solid #eeeeea;
+  border-bottom: 1px solid #eeeeea;
+}
+
+.bill-amount-details div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bill-amount-details span {
+  font-size: 10px;
+}
+
+.bill-amount-details strong {
+  color: #245441;
+  font-size: 15px;
+}
+
+.student-payment-history {
+  margin-top: 20px;
+}
+
+.student-payment-history h4 {
+  font-size: 13px;
+  color: #315b4b;
+  margin: 0 0 12px;
+}
+
+.payment-table-wrapper {
+  overflow-x: auto;
+}
+
+.payment-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 11px;
+}
+
+.payment-table th {
+  color: #89938d;
+  font-size: 10px;
+  font-weight: normal;
+  padding: 11px 9px;
+  background: #f8f9f6;
+}
+
+.payment-table td {
+  color: #607267;
+  padding: 12px 9px;
+  border-bottom: 1px solid #eeeeea;
+}
+
+.no-payments {
+  font-size: 11px;
+  color: #89938d;
+  background: #f8f9f6;
+  padding: 14px;
+  border-radius: 8px;
+}
+
+.bill-generated-date {
+  font-size: 10px;
+  color: #929b95;
+  text-align: right;
+  margin: 15px 0 0;
+}
+
+@media (max-width: 600px) {
+  .student-bill-card {
+    padding: 14px;
+  }
+
+  .bill-amount-details {
+    grid-template-columns: 1fr;
+  }
+
+  .bill-amount-details div {
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .student-bill-heading {
+    align-items: flex-start;
+  }
+}

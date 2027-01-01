@@ -1,103 +1,66 @@
 
-.auth-page {
-  min-height: 100vh;
-  background: #f5f7fa;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  padding: 30px 15px;
-  font-family: Arial, sans-serif;
+/* Registration uses the shared two-panel authentication design */
+
+@import './Login.css';
+
+.register-form-panel {
+  align-items: flex-start;
+  padding-top: 35px;
+  padding-bottom: 35px;
 }
 
-.auth-card {
-  width: 100%;
-  max-width: 450px;
-  background: white;
-  padding: 35px;
-  border-radius: 12px;
-  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.08);
+.register-form-container {
+  max-width: 480px;
 }
 
-.auth-card h1 {
-  text-align: center;
-  color: #183c32;
+.register-form-container .auth-back-link {
+  margin-bottom: 22px;
+}
+
+.register-form-container h2 {
+  margin-top: 10px;
+}
+
+.register-form-container .auth-subtitle {
   margin-bottom: 20px;
 }
 
-.auth-card h2 {
-  font-size: 23px;
-  margin-bottom: 8px;
+.register-form-container input,
+.register-form-container select {
+  margin-bottom: 13px;
 }
 
-.auth-subtitle {
-  color: #718078;
-  margin-bottom: 25px;
+.register-name-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
 }
 
-.auth-card form {
-  display: flex;
-  flex-direction: column;
+.register-name-row > div {
+  min-width: 0;
 }
 
-.auth-card label {
-  font-weight: bold;
-  font-size: 14px;
-  margin-bottom: 7px;
+.provider-register-fields {
+  background: #f1f5ef;
+  border-radius: 9px;
+  padding: 17px;
+  margin: 5px 0 15px;
 }
 
-.auth-card input,
-.auth-card select {
-  padding: 12px;
-  border: 1px solid #d5ddd8;
-  border-radius: 6px;
-  margin-bottom: 17px;
-  font-size: 14px;
-  width: 100%;
-}
-
-.auth-card input:focus,
-.auth-card select:focus {
-  outline: none;
-  border-color: #326b57;
-}
-
-.auth-button {
-  background: #183c32;
-  color: white;
-  padding: 13px;
-  border: none;
-  border-radius: 6px;
+.provider-register-fields h3 {
+  color: #174c3c;
   font-size: 15px;
-  cursor: pointer;
-  margin-top: 8px;
-}
-
-.auth-button:hover {
-  background: #326b57;
-}
-
-.auth-switch {
-  text-align: center;
-  margin-top: 20px;
-  font-size: 14px;
-}
-
-.auth-switch a {
-  color: #183c32;
   font-weight: bold;
+  margin: 0 0 15px;
 }
 
-.back-home {
-  display: block;
-  text-align: center;
-  margin-top: 15px;
-  color: #718078;
-  text-decoration: none;
-  font-size: 14px;
-}
+@media (max-width: 750px) {
+  .register-form-panel {
+    padding: 30px 22px;
+  }
 
-@media (max-width: 480px) {
-  .auth-card {
-    padding: 25px 20px;
+  .register-name-row {
+    grid-template-columns: 1fr;
+    gap: 0;
   }
 }

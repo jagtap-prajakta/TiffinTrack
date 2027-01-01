@@ -2,21 +2,19 @@
 import { Navigate } from 'react-router-dom'
 
 function ProtectedRoute({ children, allowedRole }) {
+  const accessToken = localStorage.getItem('accessToken')
+  const currentUser = JSON.parse(localStorage.getItem('currentUser') || 'null')
 
-  // Get the currently logged-in user
-  const currentUser = JSON.parse(localStorage.getItem('currentUser'))
-
-  // Redirect to login if nobody is logged in
-  if (!currentUser) {
+  // Redirect to login if token or user details are missing
+  if (!accessToken || !currentUser) {
     return <Navigate to="/login" replace />
   }
 
-  // Check whether the user has the correct role
+  // Check whether the logged-in user has the correct role
   if (currentUser.role !== allowedRole) {
-    return <Navigate to="/" replace />
+    return <Navigate to="/login" replace />
   }
 
-  // Allow access if login and role are valid
   return children
 }
 
