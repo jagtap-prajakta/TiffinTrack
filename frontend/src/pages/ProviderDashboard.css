@@ -458,3 +458,106 @@
   background: #eeeeee;
   cursor: not-allowed;
 }
+
+
+/* Student Meals, Cancellation Requests and Billing */
+
+.provider-section {
+  background: #ffffff;
+  padding: 25px;
+  border-radius: 12px;
+}
+
+.provider-section h2 {
+  margin-top: 0;
+  color: #286447;
+}
+
+.provider-section > p {
+  color: #718078;
+  margin-bottom: 20px;
+}
+
+.provider-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 20px;
+}
+
+.provider-card {
+  background: #f8faf7;
+  border: 1px solid #e1e8e2;
+  padding: 18px;
+  border-radius: 10px;
+}
+
+.provider-card h3 {
+  margin-top: 0;
+  color: #286447;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+
+.provider-card p {
+  margin: 9px 0;
+  color: #52665a;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
+.provider-section button {
+  padding: 10px 16px;
+  margin: 8px 8px 5px 0;
+  background: #286447;
+  color: white;
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 600;
+  transition: background 0.2s;
+}
+
+.provider-section button:hover {
+  background: #174c35;
+}
+
+.provider-section button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.provider-card h4 {
+  color: #286447;
+  margin-bottom: 10px;
+}
+
+.provider-card strong {
+  color: #286447;
+}
+
+@media (max-width: 850px) {
+  .provider-list {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 600px) {
+  .provider-section {
+    padding: 16px;
+  }
+}
+
+/* Provider Logout Button Hover */
+.provider-sidebar-bottom .logout-button {
+  background-color: #e8f2eb;
+  color: #286447;
+  transition: all 0.2s ease;
+}
+
+.provider-sidebar-bottom .logout-button:hover {
+  background-color: #286447;
+  color: #ffffff;
+  border-color: #286447;
+}

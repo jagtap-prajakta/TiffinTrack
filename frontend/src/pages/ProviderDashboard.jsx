@@ -523,6 +523,161 @@ function ProviderDashboard() {
     }
   }
 
+
+
+async function refreshProviderData() {
+  const updatedMeals = await apiRequest('/provider/meals/', 'GET', null, token)
+  const updatedRequests = await apiRequest('/provider/cancellation-requests/', 'GET', null, token)
+  const updatedBills = await apiRequest('/provider/bills/', 'GET', null, token)
+
+  setMeals(updatedMeals)
+  setRequests(updatedRequests)
+  setBills(updatedBills)
+}
+
+async function handleMarkServed(mealId) {
+  try {
+    setError('')
+    setSuccess('')
+
+    await apiRequest(
+      `/provider/meals/${mealId}/served/`,
+      'POST',
+      null,
+      token
+    )
+
+    await refreshProviderData()
+    setSuccess('Meal marked as served successfully.')
+  } catch (err) {
+    setError(err.message || 'Unable to mark meal as served.')
+  }
+}
+
+async function handleReviewRequest(request, decision) {
+  let response = ''
+
+  if (decision === 'Rejected') {
+    response = window.prompt('Enter the reason for rejection:')
+
+    if (!response || !response.trim()) return
+  }
+
+  try {
+    setError('')
+    setSuccess('')
+
+    await apiRequest(
+      `/provider/cancellation-requests/${request.id}/review/`,
+      'PATCH',
+      {
+        status: decision,
+        provider_response: response
+      },
+      token
+    )
+
+    await refreshProviderData()
+    setSuccess(`Cancellation request ${decision.toLowerCase()}.`)
+  } catch (err) {
+    setError(err.message || 'Unable to review cancellation request.')
+  }
+}
+
+async function handleGenerateBills() {
+  const today = new Date()
+  const previousMonth = today.getMonth() === 0 ? 12 : today.getMonth()
+  const previousYear = today.getMonth() === 0
+    ? today.getFullYear() - 1
+    : today.getFullYear()
+
+  const month = window.prompt(
+    'Enter billing month (1-12):',
+    String(previousMonth)
+  )
+
+  if (month === null) return
+
+  const year = window.prompt(
+    'Enter billing year:',
+    String(previousYear)
+  )
+
+  if (year === null) return
+
+  try {
+    setError('')
+    setSuccess('')
+
+    await apiRequest(
+      '/provider/bills/generate/',
+      'POST',
+      {
+        month: Number(month),
+        year: Number(year)
+      },
+      token
+    )
+
+    await refreshProviderData()
+    setSuccess('Monthly bills generated successfully.')
+  } catch (err) {
+    setError(err.message || 'Unable to generate bills.')
+  }
+}
+
+async function handleRecordPayment(bill) {
+  const amount = window.prompt(
+    `Enter payment amount. Remaining amount: ₹${bill.remaining_amount}`
+  )
+
+  if (amount === null || !amount.trim()) return
+
+  const paymentMethod = window.prompt(
+    'Enter payment method: Cash or UPI',
+    'Cash'
+  )
+
+  if (!paymentMethod) return
+
+  const method = paymentMethod.trim()
+
+  if (method !== 'Cash' && method !== 'UPI') {
+    setError('Payment method must be Cash or UPI.')
+    return
+  }
+
+  let reference = ''
+
+  if (method === 'UPI') {
+    reference = window.prompt('Enter UPI transaction reference:')
+
+    if (!reference || !reference.trim()) return
+  }
+
+  try {
+    setError('')
+    setSuccess('')
+
+    await apiRequest(
+      `/provider/bills/${bill.id}/payments/`,
+      'POST',
+      {
+        amount: Number(amount),
+        payment_method: method,
+        transaction_reference: reference
+      },
+      token
+    )
+
+    await refreshProviderData()
+    setSuccess('Payment recorded successfully.')
+  } catch (err) {
+    setError(err.message || 'Unable to record payment.')
+  }
+}
+
+
   if (loading) {
     return (
       <div className="provider-loading">
@@ -548,7 +703,10 @@ function ProviderDashboard() {
             'Business Profile',
             'Meal Plans',
             'Daily Menus',
-            'Holidays'
+            'Holidays',
+            'Student Meals',
+            'Cancellation Requests',
+            'Billing & Payments'
           ].map(section => (
             <button
               key={section}
@@ -1134,6 +1292,147 @@ function ProviderDashboard() {
 
             )}
 
+          </section>
+        )}
+
+
+                {activeSection === 'Student Meals' && profile?.approval_status === 'Approved' && (
+          <section className="provider-section">
+            <h2>Student Meals</h2>
+            <p>View student meals and update their serving status.</p>
+
+            {meals.length === 0 ? (
+              <p>No student meals found.</p>
+            ) : (
+              <div className="provider-list">
+                {meals.map(meal => (
+                  <div className="provider-card" key={meal.id}>
+                    <h3>{meal.student_name || meal.student_email}</h3>
+
+                    <p>Email: {meal.student_email}</p>
+                    <p>Meal Plan: {meal.plan_name}</p>
+                    <p>Date: {meal.date}</p>
+                    <p>Meal Type: {meal.meal_type}</p>
+                    <p>Price: ₹{meal.price}</p>
+                    <p>Status: <strong>{meal.status}</strong></p>
+
+                    {meal.status === 'Scheduled' &&
+                      meal.date === `${new Date().getFullYear()}-${String(new Date().getMonth() + 1).padStart(2, '0')}-${String(new Date().getDate()).padStart(2, '0')}` && (
+                        <button
+                          type="button"
+                          onClick={() => handleMarkServed(meal.id)}
+                        >
+                          Mark as Served
+                        </button>
+                      )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {activeSection === 'Cancellation Requests' && profile?.approval_status === 'Approved' && (
+          <section className="provider-section">
+            <h2>Cancellation Requests</h2>
+            <p>Review students' emergency cancellation requests.</p>
+
+            {requests.length === 0 ? (
+              <p>No pending cancellation requests.</p>
+            ) : (
+              <div className="provider-list">
+                {requests.map(request => (
+                  <div className="provider-card" key={request.id}>
+                    <h3>{request.student_email}</h3>
+
+                    <p>Date: {request.date}</p>
+                    <p>Meal Type: {request.meal_type}</p>
+                    <p>Request Type: {request.request_type}</p>
+                    <p>Reason: {request.reason}</p>
+                    <p>Status: <strong>{request.status}</strong></p>
+
+                    {request.status === 'Pending' && (
+                      <div>
+                        <button
+                          type="button"
+                          onClick={() => handleReviewRequest(request, 'Approved')}
+                        >
+                          Approve
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => handleReviewRequest(request, 'Rejected')}
+                        >
+                          Reject
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+
+        {activeSection === 'Billing & Payments' && profile?.approval_status === 'Approved' && (
+          <section className="provider-section">
+            <h2>Billing & Payments</h2>
+            <p>Generate monthly bills and record student payments.</p>
+
+            <button
+              type="button"
+              onClick={handleGenerateBills}
+            >
+              Generate Monthly Bills
+            </button>
+
+            {bills.length === 0 ? (
+              <p>No bills generated yet.</p>
+            ) : (
+              <div className="provider-list">
+                {bills.map(bill => (
+                  <div className="provider-card" key={bill.id}>
+                    <h3>{bill.student_email}</h3>
+
+                    <p>
+                      Billing Period: {bill.billing_period_start} to {bill.billing_period_end}
+                    </p>
+
+                    <p>Total Amount: ₹{bill.total_amount}</p>
+                    <p>Amount Paid: ₹{bill.amount_paid}</p>
+                    <p>Remaining Amount: ₹{bill.remaining_amount}</p>
+                    <p>Payment Status: <strong>{bill.payment_status}</strong></p>
+
+                    {Number(bill.remaining_amount) > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => handleRecordPayment(bill)}
+                      >
+                        Record Payment
+                      </button>
+                    )}
+
+                    {bill.payments && bill.payments.length > 0 && (
+                      <div>
+                        <h4>Payment History</h4>
+
+                        {bill.payments.map(payment => (
+                          <p key={payment.id}>
+                            ₹{payment.amount} - {payment.payment_method}
+                            {payment.transaction_reference
+                              ? ` (${payment.transaction_reference})`
+                              : ''}
+                            {' - '}
+                            {payment.payment_date}
+                          </p>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            )}
           </section>
         )}
 

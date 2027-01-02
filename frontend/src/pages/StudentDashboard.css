@@ -24,7 +24,7 @@
 }
 
 .student-sidebar .brand-name {
-  font-size: 19px;
+  font-size: 22px;
 }
 
 .sidebar-heading {
@@ -90,6 +90,12 @@
   border-radius: 7px;
   border: none;
   cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.sidebar-bottom .logout-button:hover {
+  background: #174d3c;
+  color: #ffffff;
 }
 
 /* Main Content */
