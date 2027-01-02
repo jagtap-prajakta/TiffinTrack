@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { apiRequest } from '../services/api'
 import LogoutButton from '../components/LogoutButton'
 import './MealPlans.css'
+import Logo from '../components/Logo'
 
 function getLocalDate(date) {
     const year = date.getFullYear()
@@ -179,7 +180,7 @@ function MealPlans() {
         <div className="meal-page">
 
             <aside className="meal-sidebar">
-                <h2 className="meal-logo">♨ TiffinTrack</h2>
+                <Logo /><br/>
 
                 <p className="meal-sidebar-heading">STUDENT WORKSPACE</p>
 

@@ -129,6 +129,52 @@ class DailyMenu(models.Model):
         return f"{self.provider.business_name} - {self.date}"
 
 
+class WeeklyMenu(models.Model):
+
+    WEEKDAY_CHOICES = [
+        (0, 'Monday'),
+        (1, 'Tuesday'),
+        (2, 'Wednesday'),
+        (3, 'Thursday'),
+        (4, 'Friday'),
+        (5, 'Saturday'),
+        (6, 'Sunday'),
+    ]
+
+    provider = models.ForeignKey(
+        Provider,
+        on_delete=models.CASCADE,
+        related_name='weekly_menus'
+    )
+
+    weekday = models.IntegerField(
+        choices=WEEKDAY_CHOICES
+    )
+
+    breakfast_available = models.BooleanField(default=False)
+    breakfast_menu = models.TextField(blank=True)
+
+    lunch_available = models.BooleanField(default=False)
+    lunch_menu = models.TextField(blank=True)
+
+    dinner_available = models.BooleanField(default=False)
+    dinner_menu = models.TextField(blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=['provider', 'weekday'],
+                name='unique_weekly_menu_per_provider_day'
+            )
+        ]
+        ordering = ['weekday']
+
+    def __str__(self):
+        return f"{self.provider.business_name} - {self.get_weekday_display()}"
+
 class ProviderHoliday(models.Model):
 
     provider = models.ForeignKey(

@@ -68,9 +68,13 @@ class ProviderProfileSerializer(serializers.ModelSerializer):
             'address',
             'area',
             'description',
+            'breakfast_cutoff_time',
+            'lunch_cutoff_time',
+            'dinner_cutoff_time',
             'approval_status',
             'rejection_reason',
             'created_at'
+            
         ]
 
         read_only_fields = [

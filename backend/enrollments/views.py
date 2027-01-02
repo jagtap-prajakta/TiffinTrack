@@ -74,8 +74,9 @@ class StudentMealListView(generics.ListAPIView):
 
         return queryset.select_related(
             'enrollment',
-            'enrollment__meal_plan'
-        )
+            'enrollment__meal_plan',
+            'enrollment__meal_plan__provider'
+            )
 
 
 class StudentMealSkipView(APIView):
@@ -110,11 +111,22 @@ class StudentMealSkipView(APIView):
 
         cutoff_date = meal.date - timedelta(days=1)
 
+        cutoff_times = {
+            'Breakfast': provider.breakfast_cutoff_time,
+            'Lunch': provider.lunch_cutoff_time,
+            'Dinner': provider.dinner_cutoff_time,
+        }
+
+        cutoff_time = cutoff_times.get(meal.meal_type)
+
+        if cutoff_time is None:
+            return Response(
+                {'error': 'Invalid meal type.'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
         cutoff_datetime = timezone.make_aware(
-            datetime.combine(
-                cutoff_date,
-                provider.skip_cutoff_time
-            ),
+            datetime.combine(cutoff_date, cutoff_time),
             timezone.get_current_timezone()
         )
 

@@ -7,6 +7,8 @@ from .views import (
     StudentMealPlanListView,
     DailyMenuListCreateView,
     DailyMenuDetailView,
+    WeeklyMenuListCreateView,
+    WeeklyMenuDetailView,
     ProviderHolidayListCreateView,
     ProviderHolidayDetailView,
     StudentDailyMenuListView
@@ -39,6 +41,19 @@ urlpatterns = [
         'provider/daily-menus/<int:pk>/',
         DailyMenuDetailView.as_view(),
         name='daily_menu_detail'
+    ),
+
+        # Weekly menus
+    path(
+        'provider/weekly-menus/',
+        WeeklyMenuListCreateView.as_view(),
+        name='weekly_menu_list'
+    ),
+
+    path(
+        'provider/weekly-menus/<int:pk>/',
+        WeeklyMenuDetailView.as_view(),
+        name='weekly_menu_detail'
     ),
 
     # Provider holidays

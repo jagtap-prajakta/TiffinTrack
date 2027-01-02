@@ -17,10 +17,8 @@
   border-right: 1px solid #eeeeea;
 }
 
-.meal-logo {
-  font-size: 21px;
-  margin: 0 0 38px 10px;
-  color: #174d3c;
+.meal-sidebar .brand-logo {
+  margin: 0 0 38px 8px;
 }
 
 .meal-sidebar-heading {

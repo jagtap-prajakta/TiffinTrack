@@ -1,7 +1,6 @@
 
 from rest_framework import serializers
-from .models import MealPlan, DailyMenu, ProviderHoliday
-
+from .models import MealPlan, DailyMenu, WeeklyMenu, ProviderHoliday
 
 class MealPlanSerializer(serializers.ModelSerializer):
 
@@ -178,7 +177,55 @@ class DailyMenuSerializer(serializers.ModelSerializer):
 
         return data
 
+class WeeklyMenuSerializer(serializers.ModelSerializer):
 
+    class Meta:
+        model = WeeklyMenu
+        fields = [
+            'id',
+            'weekday',
+            'breakfast_available',
+            'breakfast_menu',
+            'lunch_available',
+            'lunch_menu',
+            'dinner_available',
+            'dinner_menu',
+            'created_at',
+            'updated_at'
+        ]
+
+        read_only_fields = [
+            'id',
+            'created_at',
+            'updated_at'
+        ]
+
+    def validate(self, data):
+
+        meals = [
+            ('breakfast_available', 'breakfast_menu'),
+            ('lunch_available', 'lunch_menu'),
+            ('dinner_available', 'dinner_menu')
+        ]
+
+        for available_field, menu_field in meals:
+
+            available = data.get(
+                available_field,
+                getattr(self.instance, available_field, False)
+            )
+
+            menu = data.get(
+                menu_field,
+                getattr(self.instance, menu_field, '')
+            )
+
+            if available and not menu.strip():
+                raise serializers.ValidationError({
+                    menu_field: 'Enter the menu when this meal is available.'
+                })
+
+        return data
 
 class ProviderHolidaySerializer(serializers.ModelSerializer):
 

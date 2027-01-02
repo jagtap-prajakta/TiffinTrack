@@ -34,9 +34,18 @@ class Provider(models.Model):
 
     rejection_reason = models.TextField(blank=True)
 
+
     # Last time to request a normal meal skip
-    skip_cutoff_time = models.TimeField(
-        default=time(20, 0)
+    breakfast_cutoff_time = models.TimeField(
+        default=time(7, 0)
+    )
+
+    lunch_cutoff_time = models.TimeField(
+        default=time(10, 0)
+    )
+
+    dinner_cutoff_time = models.TimeField(
+        default=time(16, 0)
     )
 
     created_at = models.DateTimeField(auto_now_add=True)

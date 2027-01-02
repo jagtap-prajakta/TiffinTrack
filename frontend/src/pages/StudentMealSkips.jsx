@@ -232,6 +232,7 @@ function StudentMealSkips() {
                     <tr>
                       <th>Date</th>
                       <th>Meal</th>
+                      <th>Skip Cutoff</th>
                       <th>Status</th>
                       <th>Action</th>
                     </tr>
@@ -242,6 +243,11 @@ function StudentMealSkips() {
                       <tr key={meal.id}>
                         <td>{formatDate(meal.date)}</td>
                         <td>{meal.meal_type}</td>
+                        <td>
+                          {meal.skip_cutoff_time
+                          ? `${meal.skip_cutoff_time} (previous day)`
+                          : '—'}
+                        </td>
                         <td>
                           <span className="meal-status">
                             {meal.status}

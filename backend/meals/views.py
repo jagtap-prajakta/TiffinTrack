@@ -1,22 +1,24 @@
 
 from rest_framework import generics
+from rest_framework.views import APIView
+from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.exceptions import PermissionDenied
 from datetime import date
 from django.utils import timezone
 from enrollments.models import Enrollment
 
-from .models import MealPlan, DailyMenu, ProviderHoliday
+from .models import MealPlan, DailyMenu, WeeklyMenu, ProviderHoliday
 from .serializers import (
     MealPlanSerializer,
     StudentMealPlanSerializer,
     DailyMenuSerializer,
+    WeeklyMenuSerializer,
     ProviderHolidaySerializer
 )
 
 from providers.permissions import IsApprovedProvider
-from enrollments.services import sync_provider_date
-
+from enrollments.services import sync_provider_date, sync_provider_weekday
 
 # Provider meal plans
 class MealPlanListCreateView(generics.ListCreateAPIView):
@@ -66,19 +68,18 @@ class StudentMealPlanListView(generics.ListAPIView):
 
 
 # Student daily menus
-class StudentDailyMenuListView(generics.ListAPIView):
+class StudentDailyMenuListView(APIView):
 
-    serializer_class = DailyMenuSerializer
     permission_classes = [IsAuthenticated]
 
-    def get_queryset(self):
+    def get(self, request):
 
-        if self.request.user.role != 'Student':
+        if request.user.role != 'Student':
             raise PermissionDenied(
                 'Only students can view daily menus.'
             )
 
-        menu_date = self.request.query_params.get('date')
+        menu_date = request.query_params.get('date')
 
         if menu_date:
             try:
@@ -91,10 +92,8 @@ class StudentDailyMenuListView(generics.ListAPIView):
         else:
             menu_date = timezone.localdate()
 
-        # Get providers where the student has an active
-        # enrollment covering the requested date.
         provider_ids = Enrollment.objects.filter(
-            student=self.request.user,
+            student=request.user,
             status='Active',
             start_date__lte=menu_date,
             end_date__gte=menu_date
@@ -103,12 +102,48 @@ class StudentDailyMenuListView(generics.ListAPIView):
             flat=True
         ).distinct()
 
-        return DailyMenu.objects.filter(
-            provider_id__in=provider_ids,
-            date=menu_date
-        ).select_related('provider')
+        menus = []
 
+        for provider_id in provider_ids:
 
+            # A holiday overrides both types of menus.
+            if ProviderHoliday.objects.filter(
+                provider_id=provider_id,
+                date=menu_date
+            ).exists():
+                continue
+
+            # Date-specific menu takes priority.
+            menu = DailyMenu.objects.filter(
+                provider_id=provider_id,
+                date=menu_date
+            ).first()
+
+            if menu:
+                menus.append(DailyMenuSerializer(menu).data)
+                continue
+
+            # Otherwise, use the repeating weekly menu.
+            menu = WeeklyMenu.objects.filter(
+                provider_id=provider_id,
+                weekday=menu_date.weekday()
+            ).first()
+
+            if menu:
+                menus.append({
+                    'id': menu.id,
+                    'date': menu_date,
+                    'breakfast_available': menu.breakfast_available,
+                    'breakfast_menu': menu.breakfast_menu,
+                    'lunch_available': menu.lunch_available,
+                    'lunch_menu': menu.lunch_menu,
+                    'dinner_available': menu.dinner_available,
+                    'dinner_menu': menu.dinner_menu
+                })
+
+        return Response(menus)
+
+    
 # Provider daily menus
 class DailyMenuListCreateView(generics.ListCreateAPIView):
 
@@ -169,6 +204,67 @@ class DailyMenuDetailView(generics.RetrieveUpdateDestroyAPIView):
         sync_provider_date(
             provider,
             date
+        )
+
+# Provider weekly menus
+class WeeklyMenuListCreateView(generics.ListCreateAPIView):
+
+    serializer_class = WeeklyMenuSerializer
+    permission_classes = [IsAuthenticated, IsApprovedProvider]
+
+    def get_queryset(self):
+        return WeeklyMenu.objects.filter(
+            provider=self.request.user.provider_profile
+        )
+
+    def perform_create(self, serializer):
+
+        menu = serializer.save(
+            provider=self.request.user.provider_profile
+        )
+
+        sync_provider_weekday(
+            menu.provider,
+            menu.weekday
+        )
+
+
+class WeeklyMenuDetailView(generics.RetrieveUpdateDestroyAPIView):
+
+    serializer_class = WeeklyMenuSerializer
+    permission_classes = [IsAuthenticated, IsApprovedProvider]
+
+    def get_queryset(self):
+        return WeeklyMenu.objects.filter(
+            provider=self.request.user.provider_profile
+        )
+
+    def perform_update(self, serializer):
+
+        old_weekday = self.get_object().weekday
+        menu = serializer.save()
+
+        sync_provider_weekday(
+            menu.provider,
+            old_weekday
+        )
+
+        if menu.weekday != old_weekday:
+            sync_provider_weekday(
+                menu.provider,
+                menu.weekday
+            )
+
+    def perform_destroy(self, instance):
+
+        provider = instance.provider
+        weekday = instance.weekday
+
+        instance.delete()
+
+        sync_provider_weekday(
+            provider,
+            weekday
         )
 
 

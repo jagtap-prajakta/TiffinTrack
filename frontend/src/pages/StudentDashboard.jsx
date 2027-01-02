@@ -380,6 +380,7 @@ function StudentDashboard() {
                         <th>Date</th>
                         <th>Meal</th>
                         <th>Menu</th>
+                        <th>Skip cutoff</th>
                         <th>Status</th>
                         <th>Action</th>
                       </tr>
@@ -391,6 +392,11 @@ function StudentDashboard() {
                           <td>{formatDate(meal.date)}</td>
                           <td>{meal.meal_type}</td>
                           <td>—</td>
+                          <td>
+                            {meal.skip_cutoff_time
+                            ? `${meal.skip_cutoff_time} (previous day)`
+                            : '—'}
+                          </td>
                           <td>
                             <span className="meal-status">
                               {meal.status}

@@ -14,6 +14,7 @@ function ProviderDashboard() {
   const [meals, setMeals] = useState([])
   const [plans, setPlans] = useState([])
   const [dailyMenus, setDailyMenus] = useState([])
+  const [weeklyMenus, setWeeklyMenus] = useState([])
   const [holidays, setHolidays] = useState([])
   const [requests, setRequests] = useState([])
   const [bills, setBills] = useState([])
@@ -27,6 +28,7 @@ function ProviderDashboard() {
   const [holidayDate, setHolidayDate] = useState('')
 
   const [editingMenuId, setEditingMenuId] = useState(null)
+  const [editingWeeklyMenuId, setEditingWeeklyMenuId] = useState(null)
   const [editingPlanId, setEditingPlanId] = useState(null)
 
   const emptyMenu = {
@@ -38,6 +40,16 @@ function ProviderDashboard() {
     dinner_available: true,
     dinner_menu: ''
   }
+  const emptyWeeklyMenu = {
+    weekday: '0',
+    breakfast_available: true,
+    breakfast_menu: '',
+    lunch_available: true,
+    lunch_menu: '',
+    dinner_available: true,
+    dinner_menu: ''
+  }
+  const [weeklyMenuForm, setWeeklyMenuForm] = useState(emptyWeeklyMenu)
 
   const [menuForm, setMenuForm] = useState(emptyMenu)
 
@@ -62,7 +74,10 @@ function ProviderDashboard() {
     phone: '',
     address: '',
     area: '',
-    description: ''
+    description: '',
+    breakfast_cutoff_time: '07:00',
+    lunch_cutoff_time: '10:00',
+    dinner_cutoff_time: '16:00'
   })
 
   // Load dashboard data
@@ -88,7 +103,10 @@ function ProviderDashboard() {
           phone: profileData.phone || '',
           address: profileData.address || '',
           area: profileData.area || '',
-          description: profileData.description || ''
+          description: profileData.description || '',
+          breakfast_cutoff_time: profileData.breakfast_cutoff_time?.slice(0, 5) || '07:00',
+          lunch_cutoff_time: profileData.lunch_cutoff_time?.slice(0, 5) || '10:00',
+          dinner_cutoff_time: profileData.dinner_cutoff_time?.slice(0, 5) || '16:00'
         })
 
         if (profileData.approval_status === 'Approved') {
@@ -109,6 +127,13 @@ function ProviderDashboard() {
 
           const dailyMenuData = await apiRequest(
             '/provider/daily-menus/',
+            'GET',
+            null,
+            token
+          )
+
+          const weeklyMenuData = await apiRequest(
+            '/provider/weekly-menus/',
             'GET',
             null,
             token
@@ -138,6 +163,7 @@ function ProviderDashboard() {
           setMeals(mealData)
           setPlans(planData)
           setDailyMenus(dailyMenuData)
+          setWeeklyMenus(weeklyMenuData)
           setHolidays(holidayData)
           setRequests(requestData)
           setBills(billData)
@@ -455,6 +481,128 @@ function ProviderDashboard() {
     }
   }
 
+  // Handle weekly menu form changes
+function handleWeeklyMenuChange(event) {
+  const { name, value, type, checked } = event.target
+
+  setWeeklyMenuForm({
+    ...weeklyMenuForm,
+    [name]: type === 'checkbox' ? checked : value
+  })
+}
+
+// Reset weekly menu form
+function resetWeeklyMenuForm() {
+  setWeeklyMenuForm(emptyWeeklyMenu)
+  setEditingWeeklyMenuId(null)
+}
+
+// Load weekly menu for editing
+function handleEditWeeklyMenu(menu) {
+  setWeeklyMenuForm({
+    weekday: String(menu.weekday),
+    breakfast_available: menu.breakfast_available,
+    breakfast_menu: menu.breakfast_menu || '',
+    lunch_available: menu.lunch_available,
+    lunch_menu: menu.lunch_menu || '',
+    dinner_available: menu.dinner_available,
+    dinner_menu: menu.dinner_menu || ''
+  })
+
+  setEditingWeeklyMenuId(menu.id)
+  setError('')
+  setSuccess('')
+}
+
+// Add or update weekly menu
+async function handleWeeklyMenuSave(event) {
+  event.preventDefault()
+
+  try {
+    setSaving(true)
+    setError('')
+    setSuccess('')
+
+    const menuData = {
+      ...weeklyMenuForm,
+      weekday: Number(weeklyMenuForm.weekday)
+    }
+
+    if (editingWeeklyMenuId) {
+
+      await apiRequest(
+        `/provider/weekly-menus/${editingWeeklyMenuId}/`,
+        'PATCH',
+        menuData,
+        token
+      )
+
+      setSuccess('Weekly menu updated successfully.')
+
+    } else {
+
+      await apiRequest(
+        '/provider/weekly-menus/',
+        'POST',
+        menuData,
+        token
+      )
+
+      setSuccess('Weekly menu added successfully.')
+    }
+
+    const updatedMenus = await apiRequest(
+      '/provider/weekly-menus/',
+      'GET',
+      null,
+      token
+    )
+
+    setWeeklyMenus(updatedMenus)
+    resetWeeklyMenuForm()
+
+  } catch (err) {
+    setError(err.message || 'Unable to save weekly menu.')
+  } finally {
+    setSaving(false)
+  }
+}
+
+// Delete weekly menu
+async function handleDeleteWeeklyMenu(id) {
+
+  const confirmed = window.confirm(
+    'Are you sure you want to delete this weekly menu?'
+  )
+
+  if (!confirmed) return
+
+  try {
+    setError('')
+    setSuccess('')
+
+    await apiRequest(
+      `/provider/weekly-menus/${id}/`,
+      'DELETE',
+      null,
+      token
+    )
+
+    const updatedMenus = await apiRequest(
+      '/provider/weekly-menus/',
+      'GET',
+      null,
+      token
+    )
+
+    setWeeklyMenus(updatedMenus)
+    setSuccess('Weekly menu deleted successfully.')
+
+  } catch (err) {
+    setError(err.message || 'Unable to delete weekly menu.')
+  }
+}
+
   // Add a provider holiday
   async function handleAddHoliday(event) {
     event.preventDefault()
@@ -523,8 +671,6 @@ function ProviderDashboard() {
       setError(err.message || 'Unable to delete holiday.')
     }
   }
-
-
 
   async function refreshProviderData() {
     const updatedMeals = await apiRequest('/provider/meals/', 'GET', null, token)
@@ -678,7 +824,6 @@ function ProviderDashboard() {
     }
   }
 
-
   if (loading) {
     return (
       <div className="provider-loading">
@@ -704,6 +849,7 @@ function ProviderDashboard() {
             'Business Profile',
             'Meal Plans',
             'Daily Menus',
+            'Weekly Menus',
             'Holidays',
             'Student Meals',
             'Cancellation Requests',
@@ -893,6 +1039,48 @@ function ProviderDashboard() {
                   value={profileForm.description}
                   onChange={handleProfileChange}
                 />
+              </div>
+
+              <div className="provider-form-group">
+                <label>Breakfast Skip Cutoff Time</label>
+                <input
+                  type="time"
+                  name="breakfast_cutoff_time"
+                  value={profileForm.breakfast_cutoff_time}
+                  onChange={handleProfileChange}
+                  required
+                />
+                <small>
+                  Students must skip breakfast before this time on the previous day.
+                </small>
+              </div>
+
+              <div className="provider-form-group">
+                <label>Lunch Skip Cutoff Time</label>
+                <input
+                  type="time"
+                  name="lunch_cutoff_time"
+                  value={profileForm.lunch_cutoff_time}
+                  onChange={handleProfileChange}
+                  required
+                />
+                <small>
+                  Students must skip lunch before this time on the previous day.
+                </small>
+              </div>
+
+              <div className="provider-form-group">
+                <label>Dinner Skip Cutoff Time</label>
+                <input
+                  type="time"
+                  name="dinner_cutoff_time"
+                  value={profileForm.dinner_cutoff_time}
+                  onChange={handleProfileChange}
+                  required
+                />
+                <small>
+                  Students must skip dinner before this time on the previous day.
+                </small>
               </div>
 
               <button
@@ -1297,6 +1485,208 @@ function ProviderDashboard() {
 
           </section>
         )}
+
+
+{/* Weekly Menus */}
+{activeSection === 'Weekly Menus' && profile?.approval_status === 'Approved' && (
+  <section className="provider-profile-section">
+
+    <h2>
+      {editingWeeklyMenuId ? 'Edit Weekly Menu' : 'Add Weekly Menu'}
+    </h2>
+
+    <p>
+      Set a repeating menu for each weekday.
+      Students will see this menu for matching dates unless a daily menu overrides it.
+    </p>
+
+    <form onSubmit={handleWeeklyMenuSave}>
+
+      <div className="provider-form-group">
+        <label>Select Weekday</label>
+
+        <select
+          name="weekday"
+          value={weeklyMenuForm.weekday}
+          onChange={handleWeeklyMenuChange}
+          disabled={!!editingWeeklyMenuId}
+        >
+          <option value="0">Monday</option>
+          <option value="1">Tuesday</option>
+          <option value="2">Wednesday</option>
+          <option value="3">Thursday</option>
+          <option value="4">Friday</option>
+          <option value="5">Saturday</option>
+          <option value="6">Sunday</option>
+        </select>
+      </div>
+
+      <h3>Breakfast</h3>
+
+      <div className="provider-meal-option">
+        <label>
+          <input
+            type="checkbox"
+            name="breakfast_available"
+            checked={weeklyMenuForm.breakfast_available}
+            onChange={handleWeeklyMenuChange}
+          />
+          Breakfast Available
+        </label>
+      </div>
+
+      <div className="provider-form-group">
+        <label>Breakfast Menu</label>
+        <textarea
+          name="breakfast_menu"
+          value={weeklyMenuForm.breakfast_menu}
+          onChange={handleWeeklyMenuChange}
+          placeholder="Example: Poha, tea"
+          disabled={!weeklyMenuForm.breakfast_available}
+        />
+      </div>
+
+      <h3>Lunch</h3>
+
+      <div className="provider-meal-option">
+        <label>
+          <input
+            type="checkbox"
+            name="lunch_available"
+            checked={weeklyMenuForm.lunch_available}
+            onChange={handleWeeklyMenuChange}
+          />
+          Lunch Available
+        </label>
+      </div>
+
+      <div className="provider-form-group">
+        <label>Lunch Menu</label>
+        <textarea
+          name="lunch_menu"
+          value={weeklyMenuForm.lunch_menu}
+          onChange={handleWeeklyMenuChange}
+          placeholder="Example: Chapati, rice, dal"
+          disabled={!weeklyMenuForm.lunch_available}
+        />
+      </div>
+
+      <h3>Dinner</h3>
+
+      <div className="provider-meal-option">
+        <label>
+          <input
+            type="checkbox"
+            name="dinner_available"
+            checked={weeklyMenuForm.dinner_available}
+            onChange={handleWeeklyMenuChange}
+          />
+          Dinner Available
+        </label>
+      </div>
+
+      <div className="provider-form-group">
+        <label>Dinner Menu</label>
+        <textarea
+          name="dinner_menu"
+          value={weeklyMenuForm.dinner_menu}
+          onChange={handleWeeklyMenuChange}
+          placeholder="Example: Roti, vegetable, dal"
+          disabled={!weeklyMenuForm.dinner_available}
+        />
+      </div>
+
+      <button
+        type="submit"
+        className="provider-save-button"
+        disabled={saving}
+      >
+        {saving
+          ? 'Saving...'
+          : editingWeeklyMenuId
+            ? 'Update Weekly Menu'
+            : 'Add Weekly Menu'}
+      </button>
+
+      {editingWeeklyMenuId && (
+        <button
+          type="button"
+          className="provider-cancel-button"
+          onClick={resetWeeklyMenuForm}
+        >
+          Cancel Editing
+        </button>
+      )}
+
+    </form>
+
+    <hr />
+
+    <h2>Existing Weekly Menus</h2>
+
+    {weeklyMenus.length === 0 ? (
+      <p>No weekly menus added yet.</p>
+    ) : (
+      weeklyMenus.map(menu => (
+        <div className="provider-plan-card" key={menu.id}>
+
+          <h3>
+            {[
+              'Monday',
+              'Tuesday',
+              'Wednesday',
+              'Thursday',
+              'Friday',
+              'Saturday',
+              'Sunday'
+            ][menu.weekday]}
+          </h3>
+
+          <p>
+            <strong>Breakfast:</strong>{' '}
+            {menu.breakfast_available
+              ? menu.breakfast_menu
+              : 'Not Available'}
+          </p>
+
+          <p>
+            <strong>Lunch:</strong>{' '}
+            {menu.lunch_available
+              ? menu.lunch_menu
+              : 'Not Available'}
+          </p>
+
+          <p>
+            <strong>Dinner:</strong>{' '}
+            {menu.dinner_available
+              ? menu.dinner_menu
+              : 'Not Available'}
+          </p>
+
+          <div className="provider-plan-actions">
+
+            <button
+              type="button"
+              onClick={() => handleEditWeeklyMenu(menu)}
+            >
+              Edit
+            </button>
+
+            <button
+              type="button"
+              onClick={() => handleDeleteWeeklyMenu(menu.id)}
+            >
+              Delete
+            </button>
+
+          </div>
+
+        </div>
+      ))
+    )}
+
+  </section>
+)}
 
 
         {activeSection === 'Student Meals' && profile?.approval_status === 'Approved' && (

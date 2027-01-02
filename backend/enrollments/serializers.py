@@ -142,6 +142,24 @@ class EnrollmentSerializer(serializers.ModelSerializer):
 
 class EnrollmentMealSerializer(serializers.ModelSerializer):
 
+    skip_cutoff_time = serializers.SerializerMethodField()
+
+    def get_skip_cutoff_time(self, obj):
+        provider = obj.enrollment.meal_plan.provider
+
+        cutoff_times = {
+            'Breakfast': provider.breakfast_cutoff_time,
+            'Lunch': provider.lunch_cutoff_time,
+            'Dinner': provider.dinner_cutoff_time,
+        }
+
+        cutoff_time = cutoff_times.get(obj.meal_type)
+
+        if cutoff_time:
+            return cutoff_time.strftime('%H:%M')
+
+        return None
+
     class Meta:
         model = EnrollmentMeal
         fields = [
@@ -149,7 +167,8 @@ class EnrollmentMealSerializer(serializers.ModelSerializer):
             'date',
             'meal_type',
             'status',
-            'served_at'
+            'served_at',
+            'skip_cutoff_time'
         ]
 
         read_only_fields = fields
