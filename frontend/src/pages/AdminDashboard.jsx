@@ -126,15 +126,16 @@ function AdminDashboard() {
         <Logo />
 
         <h3>Admin Panel</h3>
-
-        <p>Manage provider applications</p>
-
+        <nav className="admin-sidebar-nav">
+            <a href="#admin-overview">Dashboard Overview</a>
+            <a href="#provider-applications">Provider Applications</a>
+        </nav>
         <LogoutButton />
       </aside>
 
       <main className="admin-main">
 
-        <div className="admin-header">
+        <div className="admin-header" id="admin-overview">
           <div>
             <h1>Admin Dashboard</h1>
             <p>Review and manage provider registrations.</p>
@@ -176,7 +177,7 @@ function AdminDashboard() {
         {error && <p className="admin-error">{error}</p>}
         {success && <p className="admin-success">{success}</p>}
 
-        <section className="admin-provider-section">
+        <section className="admin-provider-section" id="provider-applications">
 
           <h2>Provider Applications</h2>
 
