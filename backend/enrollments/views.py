@@ -9,6 +9,8 @@ from rest_framework import generics, status
 from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from notifications.utils import create_notification
+
 
 from .models import (
     Enrollment,
@@ -205,6 +207,24 @@ class StudentEmergencyCancellationView(APIView):
             status='Pending',
             reason=reason
         )
+        if decision == 'Approved':
+            message = (
+                f'Your emergency cancellation request for '
+                f'{meal.meal_type} on {meal.date} has been approved.'
+            )
+        else:
+            message = (
+                f'Your emergency cancellation request for '
+                f'{meal.meal_type} on {meal.date} has been rejected. '
+                f'Reason: {response_text}'
+                )
+        create_notification(
+            recipient=meal.enrollment.student,
+            title=f'Emergency Cancellation {decision}',
+            message=message,
+            notification_type='cancellation_review',
+            related_id=cancellation.id
+            )
 
         return Response(
             {
