@@ -5,6 +5,7 @@ import './StudentDashboard.css'
 import LogoutButton from '../components/LogoutButton'
 import { apiRequest } from '../services/api'
 import Logo from '../components/Logo'
+import NotificationBell from '../components/NotificationBell'
 
 // Get today's date in YYYY-MM-DD format
 function getToday() {
@@ -231,17 +232,17 @@ function StudentDashboard() {
         {/* Top Bar */}
         <header className="dashboard-topbar">
           <p>Workspace &nbsp;/&nbsp; Student</p>
-
           <div className="student-profile">
+            <NotificationBell />
             <span className="student-avatar">
               {studentName.split(' ').map(word => word[0]).join('').slice(0, 2).toUpperCase()}
-            </span>
-            <div>
-              <strong>{studentName || 'Student'}</strong>
-              <small>Student</small>
+              </span>
+              <div>
+                <strong>{studentName || 'Student'}</strong>
+                <small>Student</small>
+              </div>
             </div>
-          </div>
-        </header>
+          </header>
 
         {/* Dashboard Content */}
         <div className="dashboard-body">

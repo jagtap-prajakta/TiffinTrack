@@ -4,6 +4,7 @@ import { apiRequest } from '../services/api'
 import LogoutButton from '../components/LogoutButton'
 import Logo from '../components/Logo'
 import './ProviderDashboard.css'
+import NotificationBell from '../components/NotificationBell'
 
 function ProviderDashboard() {
 
@@ -525,157 +526,157 @@ function ProviderDashboard() {
 
 
 
-async function refreshProviderData() {
-  const updatedMeals = await apiRequest('/provider/meals/', 'GET', null, token)
-  const updatedRequests = await apiRequest('/provider/cancellation-requests/', 'GET', null, token)
-  const updatedBills = await apiRequest('/provider/bills/', 'GET', null, token)
+  async function refreshProviderData() {
+    const updatedMeals = await apiRequest('/provider/meals/', 'GET', null, token)
+    const updatedRequests = await apiRequest('/provider/cancellation-requests/', 'GET', null, token)
+    const updatedBills = await apiRequest('/provider/bills/', 'GET', null, token)
 
-  setMeals(updatedMeals)
-  setRequests(updatedRequests)
-  setBills(updatedBills)
-}
+    setMeals(updatedMeals)
+    setRequests(updatedRequests)
+    setBills(updatedBills)
+  }
 
-async function handleMarkServed(mealId) {
-  try {
-    setError('')
-    setSuccess('')
+  async function handleMarkServed(mealId) {
+    try {
+      setError('')
+      setSuccess('')
 
-    await apiRequest(
-      `/provider/meals/${mealId}/served/`,
-      'POST',
-      null,
-      token
+      await apiRequest(
+        `/provider/meals/${mealId}/served/`,
+        'POST',
+        null,
+        token
+      )
+
+      await refreshProviderData()
+      setSuccess('Meal marked as served successfully.')
+    } catch (err) {
+      setError(err.message || 'Unable to mark meal as served.')
+    }
+  }
+
+  async function handleReviewRequest(request, decision) {
+    let response = ''
+
+    if (decision === 'Rejected') {
+      response = window.prompt('Enter the reason for rejection:')
+
+      if (!response || !response.trim()) return
+    }
+
+    try {
+      setError('')
+      setSuccess('')
+
+      await apiRequest(
+        `/provider/cancellation-requests/${request.id}/review/`,
+        'PATCH',
+        {
+          status: decision,
+          provider_response: response
+        },
+        token
+      )
+
+      await refreshProviderData()
+      setSuccess(`Cancellation request ${decision.toLowerCase()}.`)
+    } catch (err) {
+      setError(err.message || 'Unable to review cancellation request.')
+    }
+  }
+
+  async function handleGenerateBills() {
+    const today = new Date()
+    const previousMonth = today.getMonth() === 0 ? 12 : today.getMonth()
+    const previousYear = today.getMonth() === 0
+      ? today.getFullYear() - 1
+      : today.getFullYear()
+
+    const month = window.prompt(
+      'Enter billing month (1-12):',
+      String(previousMonth)
     )
 
-    await refreshProviderData()
-    setSuccess('Meal marked as served successfully.')
-  } catch (err) {
-    setError(err.message || 'Unable to mark meal as served.')
-  }
-}
+    if (month === null) return
 
-async function handleReviewRequest(request, decision) {
-  let response = ''
-
-  if (decision === 'Rejected') {
-    response = window.prompt('Enter the reason for rejection:')
-
-    if (!response || !response.trim()) return
-  }
-
-  try {
-    setError('')
-    setSuccess('')
-
-    await apiRequest(
-      `/provider/cancellation-requests/${request.id}/review/`,
-      'PATCH',
-      {
-        status: decision,
-        provider_response: response
-      },
-      token
+    const year = window.prompt(
+      'Enter billing year:',
+      String(previousYear)
     )
 
-    await refreshProviderData()
-    setSuccess(`Cancellation request ${decision.toLowerCase()}.`)
-  } catch (err) {
-    setError(err.message || 'Unable to review cancellation request.')
+    if (year === null) return
+
+    try {
+      setError('')
+      setSuccess('')
+
+      await apiRequest(
+        '/provider/bills/generate/',
+        'POST',
+        {
+          month: Number(month),
+          year: Number(year)
+        },
+        token
+      )
+
+      await refreshProviderData()
+      setSuccess('Monthly bills generated successfully.')
+    } catch (err) {
+      setError(err.message || 'Unable to generate bills.')
+    }
   }
-}
 
-async function handleGenerateBills() {
-  const today = new Date()
-  const previousMonth = today.getMonth() === 0 ? 12 : today.getMonth()
-  const previousYear = today.getMonth() === 0
-    ? today.getFullYear() - 1
-    : today.getFullYear()
-
-  const month = window.prompt(
-    'Enter billing month (1-12):',
-    String(previousMonth)
-  )
-
-  if (month === null) return
-
-  const year = window.prompt(
-    'Enter billing year:',
-    String(previousYear)
-  )
-
-  if (year === null) return
-
-  try {
-    setError('')
-    setSuccess('')
-
-    await apiRequest(
-      '/provider/bills/generate/',
-      'POST',
-      {
-        month: Number(month),
-        year: Number(year)
-      },
-      token
+  async function handleRecordPayment(bill) {
+    const amount = window.prompt(
+      `Enter payment amount. Remaining amount: ₹${bill.remaining_amount}`
     )
 
-    await refreshProviderData()
-    setSuccess('Monthly bills generated successfully.')
-  } catch (err) {
-    setError(err.message || 'Unable to generate bills.')
-  }
-}
+    if (amount === null || !amount.trim()) return
 
-async function handleRecordPayment(bill) {
-  const amount = window.prompt(
-    `Enter payment amount. Remaining amount: ₹${bill.remaining_amount}`
-  )
-
-  if (amount === null || !amount.trim()) return
-
-  const paymentMethod = window.prompt(
-    'Enter payment method: Cash or UPI',
-    'Cash'
-  )
-
-  if (!paymentMethod) return
-
-  const method = paymentMethod.trim()
-
-  if (method !== 'Cash' && method !== 'UPI') {
-    setError('Payment method must be Cash or UPI.')
-    return
-  }
-
-  let reference = ''
-
-  if (method === 'UPI') {
-    reference = window.prompt('Enter UPI transaction reference:')
-
-    if (!reference || !reference.trim()) return
-  }
-
-  try {
-    setError('')
-    setSuccess('')
-
-    await apiRequest(
-      `/provider/bills/${bill.id}/payments/`,
-      'POST',
-      {
-        amount: Number(amount),
-        payment_method: method,
-        transaction_reference: reference
-      },
-      token
+    const paymentMethod = window.prompt(
+      'Enter payment method: Cash or UPI',
+      'Cash'
     )
 
-    await refreshProviderData()
-    setSuccess('Payment recorded successfully.')
-  } catch (err) {
-    setError(err.message || 'Unable to record payment.')
+    if (!paymentMethod) return
+
+    const method = paymentMethod.trim()
+
+    if (method !== 'Cash' && method !== 'UPI') {
+      setError('Payment method must be Cash or UPI.')
+      return
+    }
+
+    let reference = ''
+
+    if (method === 'UPI') {
+      reference = window.prompt('Enter UPI transaction reference:')
+
+      if (!reference || !reference.trim()) return
+    }
+
+    try {
+      setError('')
+      setSuccess('')
+
+      await apiRequest(
+        `/provider/bills/${bill.id}/payments/`,
+        'POST',
+        {
+          amount: Number(amount),
+          payment_method: method,
+          transaction_reference: reference
+        },
+        token
+      )
+
+      await refreshProviderData()
+      setSuccess('Payment recorded successfully.')
+    } catch (err) {
+      setError(err.message || 'Unable to record payment.')
+    }
   }
-}
 
 
   if (loading) {
@@ -733,6 +734,8 @@ async function handleRecordPayment(bill) {
             <h1>{activeSection}</h1>
             <p>Manage your tiffin service in one place.</p>
           </div>
+
+          <NotificationBell />
         </header>
 
         {error && (
@@ -1296,7 +1299,7 @@ async function handleRecordPayment(bill) {
         )}
 
 
-                {activeSection === 'Student Meals' && profile?.approval_status === 'Approved' && (
+        {activeSection === 'Student Meals' && profile?.approval_status === 'Approved' && (
           <section className="provider-section">
             <h2>Student Meals</h2>
             <p>View student meals and update their serving status.</p>

@@ -31,5 +31,5 @@ urlpatterns = [
 
     path('', include('billing.urls')),
     
-    path('', include('notifications.urls')),
+    path('notifications/', include('notifications.urls')),
 ]

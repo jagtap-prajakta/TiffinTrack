@@ -52,7 +52,11 @@
 }
 
 .provider-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
   margin-bottom: 25px;
+  width: 100%;
 }
 
 .provider-header h1 {

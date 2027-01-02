@@ -207,24 +207,18 @@ class StudentEmergencyCancellationView(APIView):
             status='Pending',
             reason=reason
         )
-        if decision == 'Approved':
-            message = (
-                f'Your emergency cancellation request for '
-                f'{meal.meal_type} on {meal.date} has been approved.'
-            )
-        else:
-            message = (
-                f'Your emergency cancellation request for '
-                f'{meal.meal_type} on {meal.date} has been rejected. '
-                f'Reason: {response_text}'
-                )
+        provider = meal.enrollment.meal_plan.provider
         create_notification(
-            recipient=meal.enrollment.student,
-            title=f'Emergency Cancellation {decision}',
-            message=message,
-            notification_type='cancellation_review',
-            related_id=cancellation.id
-            )
+            recipient=provider.user,
+            title='New Emergency Cancellation Request',
+            message=(
+                f'{meal.enrollment.student.email} has requested '
+                f'emergency cancellation for {meal.meal_type} '
+                f'on {meal.date}. Reason: {reason}'
+                ),
+                notification_type='emergency_cancellation',
+                related_id=cancellation.id
+                )
 
         return Response(
             {
@@ -250,6 +244,7 @@ class ProviderCancellationRequestListView(generics.ListAPIView):
             'meal__enrollment',
             'meal__enrollment__student'
         )
+
 
 
 class ProviderCancellationReviewView(APIView):
@@ -311,6 +306,26 @@ class ProviderCancellationReviewView(APIView):
             meal.status = 'Skipped'
             meal.save(update_fields=['status'])
 
+        if decision == 'Approved':
+            message = (
+                f'Your emergency cancellation request for '
+                f'{meal.meal_type} on {meal.date} has been approved.'
+            )
+        else:
+            message = (
+                f'Your emergency cancellation request for '
+                f'{meal.meal_type} on {meal.date} has been rejected. '
+                f'Reason: {response_text}'
+            )
+
+        create_notification(
+            recipient=meal.enrollment.student,
+            title=f'Emergency Cancellation {decision}',
+            message=message,
+            notification_type='cancellation_review',
+            related_id=cancellation.id
+        )
+
         return Response(
             {
                 'message': f'Emergency request {decision.lower()}.',
@@ -318,6 +333,7 @@ class ProviderCancellationReviewView(APIView):
             },
             status=status.HTTP_200_OK
         )
+
 
 
 class ProviderMarkMealServedView(APIView):
